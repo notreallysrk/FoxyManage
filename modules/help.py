@@ -17,7 +17,20 @@ from core import (HELP, build_message, callback, command, emo, emo_icon, emoji_i
 # Order of the buttons in /help; sections that are not listed here are appended at the end.
 HELP_ORDER = ["Fᴇᴅᴇʀᴀᴛɪᴏɴ", "Fɪʟᴛᴇʀs", "Lᴏᴄᴋs", "Nᴏᴛᴇs", "Rᴇᴘᴏʀᴛs", "Uѕᴇʀ", "Wᴇʟᴄᴏᴍᴇ", "Mᴏᴅᴇʀᴀᴛɪᴏɴ",
               "BɪᴏLɪɴᴋ", "Nѕғᴡ", "Cᴀᴘᴛᴄʜᴀ", "Oᴡɴᴇʀ"]
-LABELS = {"nsfw": "NSFW", "biolink": "BioLink"}
+LABELS = {
+    "federation": "Fᴇᴅᴇʀᴀᴛɪᴏɴ",
+    "filters": "Fɪʟᴛᴇʀs",
+    "locks": "Lᴏᴄᴋs",
+    "notes": "Nᴏᴛᴇs",
+    "reports": "Rᴇᴘᴏʀᴛs",
+    "user": "Uѕᴇʀ",
+    "welcome": "Wᴇʟᴄᴏᴍᴇ",
+    "moderation": "Mᴏᴅᴇʀᴀᴛɪᴏɴ",
+    "biolink": "BɪᴏLɪɴᴋ",
+    "nsfw": "Nѕғᴡ",
+    "captcha": "Cᴀᴘᴛᴄʜᴀ",
+    "owner": "Oᴡɴᴇʀ"
+}
 PAGE_CHARS = 780
 
 
