@@ -90,16 +90,19 @@ def section_markup(section, page=0, menu_page=0):
 
 def welcome_intro_text():
     return (
-        "<b>Greetings</b>\n\n"
-        "Give your members a warm welcome with the Welcome system, or send a goodbye message when they leave.\n\n"
-        "<b>Admin commands:</b>\n"
-        "- <code>/welcome</code> or <code>/welcome on/off</code>: Preview and enable/disable welcome messages.\n"
-        "- <code>/goodbye</code> or <code>/goodbye on/off</code>: Preview and enable/disable goodbye messages.\n"
-        "- <code>/setwelcome &lt;text&gt;</code>: Set a welcome message. You can also reply to photo, video, GIF, sticker, voice or document media.\n"
-        "- <code>/resetwelcome</code>: Restore the default welcome message.\n"
-        "- <code>/setgoodbye &lt;text&gt;</code>: Set a goodbye message, including supported media.\n"
-        "- <code>/resetgoodbye</code>: Restore the default goodbye message.\n\n"
-        "Welcome and goodbye messages support the bot's existing formatting, placeholders, premium custom emoji and coloured inline buttons."
+        "<b>Greetings</b>\\n\\n"
+        "Give every new member a warm welcome, and send a goodbye when someone leaves. "
+        "Set your own text, add supported media, and personalize messages with placeholders, formatting and inline buttons.\\n\\n"
+        "<b>Admin commands</b>\\n"
+        "• <code>/welcome</code> — preview your current welcome and check its status.\\n"
+        "• <code>/welcome on</code> / <code>/welcome off</code> — enable or disable welcome messages.\\n"
+        "• <code>/setwelcome &lt;text&gt;</code> — save your custom welcome text or set it using supported media.\\n"
+        "• <code>/resetwelcome</code> — restore the default welcome message.\\n\\n"
+        "• <code>/goodbye</code> — preview your current goodbye and check its status.\\n"
+        "• <code>/goodbye on</code> / <code>/goodbye off</code> — enable or disable goodbye messages.\\n"
+        "• <code>/setgoodbye &lt;text&gt;</code> — save your custom goodbye text or set it using supported media.\\n"
+        "• <code>/resetgoodbye</code> — restore the default goodbye message.\\n\\n"
+        "<i>Need examples? Tap Formatting to explore the options supported by this bot.</i>"
     )
 
 
