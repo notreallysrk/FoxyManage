@@ -96,7 +96,7 @@ def lock_panel_rich(chat, page):
     total = max(1, (len(names) + LOCKS_PER_PAGE - 1) // LOCKS_PER_PAGE)
     page = max(0, min(page, total - 1))
     locked = get_locked(chat.id)
-    rows = ["<tr><th>Lock's Name</th><th>Lock Status</th><th>Usage</th></tr>"]
+    rows = ["<tr><th align=\"center\">Lock's Name</th><th align=\"center\">Lock Status</th><th align=\"center\">Usage</th></tr>"]
     current = names[page * LOCKS_PER_PAGE:(page + 1) * LOCKS_PER_PAGE]
     for name in current:
         emoji, label = LABELS[name]
@@ -105,9 +105,9 @@ def lock_panel_rich(chat, page):
         style = "danger" if active else "success"
         rows.append(
             "<tr>"
-            f'<td><tg-button type="callback_data" style="primary" data="locks:toggle:{name}:{page}">{emoji} {label}</tg-button></td>'
-            f'<td><tg-button type="callback_data" style="{style}" data="locks:toggle:{name}:{page}">{status}</tg-button></td>'
-            f'<td><tg-button type="callback_data" style="primary" data="locks:info:{name}:{page}">❓</tg-button></td>'
+            f'<td align="center" valign="middle"><tg-button type="callback_data" style="link" data="locks:toggle:{name}:{page}">{emoji} {label}</tg-button></td>'
+            f'<td align="center" valign="middle"><tg-button type="callback_data" style="{style}" data="locks:toggle:{name}:{page}">{status}</tg-button></td>'
+            f'<td align="center" valign="middle"><tg-button type="callback_data" style="link" data="locks:info:{name}:{page}">❓</tg-button></td>'
             "</tr>"
         )
     title = esc(chat.title or "Group")
