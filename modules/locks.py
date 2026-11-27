@@ -105,7 +105,7 @@ def lock_panel_rich(chat, page):
         style = "danger" if active else "success"
         rows.append(
             "<tr>"
-            f'<td align="center" valign="middle"><tg-button type="callback_data" style="primary" data="locks:toggle:{name}:{page}">&nbsp;&nbsp;{emoji} {label}&nbsp;&nbsp;</tg-button></td>'
+            f'<td align="center" valign="middle"><tg-button type="callback_data" data="locks:toggle:{name}:{page}">&nbsp;&nbsp;{emoji} {label}&nbsp;&nbsp;</tg-button></td>'
             f'<td align="center" valign="middle"><tg-button type="callback_data" style="{style}" data="locks:toggle:{name}:{page}">&nbsp;&nbsp;{status}&nbsp;&nbsp;</tg-button></td>'
             f'<td align="center" valign="middle"><tg-button type="callback_data" style="primary" data="locks:info:{name}:{page}">&nbsp;&nbsp;❓&nbsp;&nbsp;</tg-button></td>'
             "</tr>"
