@@ -11,13 +11,13 @@ from core import (COMMANDS, command, esc, fill_for, is_admin, join_hook, left_ho
                   build_message, visible_len, CUSTOM_EMOJI_MD, register_help, reply, target, callback, sbtn)
 
 register_help("welcome", [
-    ("markdownhelp", "How to format welcome/goodbye messages: markdown, placeholders, buttons, button colours"),
-    ("welcome", "Live preview of the welcome message. /welcome on|off to enable or disable it"),
-    ("setwelcome", "Set the welcome: text, or reply to a photo / video / GIF / sticker / voice / document (add text after the command, or use its caption)"),
-    ("resetwelcome", "Restore the default welcome message"),
-    ("goodbye", "Live preview of the goodbye message. /goodbye on|off to enable or disable it"),
-    ("setgoodbye", "Set the goodbye message (same options as /setwelcome)"),
-    ("resetgoodbye", "Restore the default goodbye message"),
+    ("markdownhelp", "Open the formatting guide for message styles, placeholders, inline buttons and button colours."),
+    ("welcome", "Preview the current welcome message. Use /welcome on or /welcome off to enable or disable welcomes."),
+    ("setwelcome", "Set a custom welcome message using text or supported media. You can reply to media or include the text in its caption."),
+    ("resetwelcome", "Restore the default welcome message."),
+    ("goodbye", "Preview the current goodbye message. Use /goodbye on or /goodbye off to enable or disable goodbyes."),
+    ("setgoodbye", "Set a custom goodbye message using the same text and media options as /setwelcome."),
+    ("resetgoodbye", "Restore the default goodbye message."),
 ])
 
 DEFAULT_WELCOME = "Hey {first}, welcome to {chatname}!"
@@ -108,16 +108,16 @@ GUIDE_PAGES = {
 
 def guide_markup():
     return Markup([
-        [sbtn("Markdown formatting", "primary", callback_data="welcome_guide:markdown"),
+        [sbtn("Markdown Formatting", "primary", callback_data="welcome_guide:markdown"),
          sbtn("Fillings", "primary", callback_data="welcome_guide:fillings")],
         [sbtn("Buttons", "primary", callback_data="welcome_guide:buttons"),
-         sbtn("Media & setup", "primary", callback_data="welcome_guide:media")],
-        [sbtn("↶ Back", "success", callback_data="help:welcome:0:0")],
+         sbtn("Media & Setup", "primary", callback_data="welcome_guide:media")],
+        [sbtn("Back", "success", callback_data="help:welcome:0:0")],
     ])
 
 
 def guide_back_markup():
-    return Markup([[sbtn("↶ Back", "success", callback_data="welcome_guide:home")]])
+    return Markup([[sbtn("Back", "success", callback_data="welcome_guide:home")]])
 
 
 

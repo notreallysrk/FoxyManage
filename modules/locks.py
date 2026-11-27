@@ -7,10 +7,10 @@ import db
 from core import gbtn, callback, command, esc, is_admin, join_hook, register_help, reply, target, watcher
 
 register_help('locks', [
-    ('lock', 'Lock a type: /lock &lt;type&gt;'),
-    ('locks', 'Show which message types are locked'),
-    ('locktype', 'See every lock type and what it blocks (tap a button)'),
-    ('unlock', 'Unlock a type: /unlock &lt;type&gt;'),
+    ('lock', 'Prevent members from sending a specific type of content. Usage: /lock &lt;type&gt;'),
+    ('locks', 'View the content types currently locked in this group.'),
+    ('locktype', 'Browse all available lock types and see what each one blocks.'),
+    ('unlock', 'Allow a previously locked content type again. Usage: /unlock &lt;type&gt;'),
 ])
 
 

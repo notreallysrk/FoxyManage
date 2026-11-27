@@ -5,16 +5,16 @@ from telegram.constants import ChatType
 from core import command, is_admin, mention, register_help, reply, resolve_user
 
 register_help('moderation', [
-    ('ban / unban', 'Ban or unban a user'),
-    ('kick', 'Remove a user (they can rejoin)'),
-    ('mute / unmute', 'Mute or unmute a user'),
-    ('warn', 'Warn a user (reply or id)'),
-    ('resetwarns', "Clear a user's warnings"),
-    ('setwarnlimit', 'Set the warn limit'),
-    ('setwarnaction', 'ban / kick / mute when the limit is hit'),
-    ('setwarnexpiry', 'Warnings expire after N hours (0 = never)'),
-    ('setrules / clearrules', 'Set or clear the chat rules'),
-    ('disable / enable', 'Disable or enable a command for non-admins'),
+    ('ban / unban', 'Ban a member from the group, or remove an existing ban.'),
+    ('kick', 'Remove a member from the group. They can rejoin using an invite link.'),
+    ('mute / unmute', 'Restrict a member from sending messages, or restore their permissions.'),
+    ('warn', 'Issue a warning to a member. Reply to their message or provide their user ID.'),
+    ('resetwarns', "Remove all active warnings for a member."),
+    ('setwarnlimit', 'Choose how many warnings a member can receive before an action is taken.'),
+    ('setwarnaction', 'Choose whether to ban, kick or mute a member when they reach the warning limit.'),
+    ('setwarnexpiry', 'Set when warnings expire. Use 0 to keep warnings until they are cleared manually.'),
+    ('setrules / clearrules', 'Set new group rules or remove the current rules.'),
+    ('disable / enable', 'Disable or re-enable a command for regular members. Admins can still use disabled commands.'),
 ])
 
 

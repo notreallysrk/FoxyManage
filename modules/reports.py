@@ -7,7 +7,7 @@ from telegram.constants import ChatType
 from core import gbtn, command, cooldown_ok, esc, is_admin, log, mention, plain_text, register_help, reply, watcher
 
 register_help('reports', [
-    ('report', 'Report the replied message to the admins (also: @admin). Admins get tagged and a DM'),
+    ('report', 'Report a message by replying to it with /report. You can also use @admin. Group admins are notified and receive a direct message.'),
 ])
 
 TAGS_PER_MESSAGE = 5      # Telegram does not reliably notify when one message mentions many people

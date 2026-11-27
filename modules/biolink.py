@@ -20,12 +20,12 @@ from modules.guard import bio_card, protect_card, send_cards
 ACTIONS = ("mute", "ban", "delete")
 
 register_help("biolink", [
-    ("biolink", "Show or toggle the bio-link filter: /biolink on|off. A user with a link or @username in their bio is warned (3 times by default), then muted"),
-    ("biolinkaction", "What happens when the warnings run out: /biolinkaction mute|ban|delete (delete = only remove messages, no warnings)"),
-    ("biolinklimit", "Number of warnings before the action: /biolinklimit &lt;1-10&gt; (default 3)"),
-    ("biolinkallow", "Exempt a user from the filter (reply or user id / @username)"),
-    ("biolinkunallow", "Remove a user's exemption"),
-    ("biolinkallowed", "List the exempted users"),
+    ("biolink", "View or enable the bio-link filter. Members with a link or @username in their Telegram bio receive warnings, followed by the configured action. Usage: /biolink on or /biolink off."),
+    ("biolinkaction", "Choose what happens after the warning limit: mute, ban or delete the member's messages. Usage: /biolinkaction mute|ban|delete."),
+    ("biolinklimit", "Set how many warnings are allowed before the selected action. Usage: /biolinklimit &lt;1-10&gt;. Default: 3."),
+    ("biolinkallow", "Add a member to the exemption list. Reply to their message or provide their user ID or @username."),
+    ("biolinkunallow", "Remove a member from the bio-link filter exemption list."),
+    ("biolinkallowed", "View all members exempted from the bio-link filter."),
 ])
 
 BIO_TTL = 600   # seconds a clean bio is cached

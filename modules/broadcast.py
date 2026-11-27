@@ -8,7 +8,7 @@ from config import SUDO
 from core import args_text, command, esc, log, register_help, reply, send_log
 
 register_help('owner', [
-    ('broadcast', 'Owner only. /broadcast [-users|-groups] &lt;text&gt; or reply to a message. Sends to all known users and groups'),
+    ('broadcast', 'Bot owner only. Send a message to all known users and groups, or choose a target with -users or -groups. Usage: /broadcast [-users|-groups|-all] &lt;text&gt;. You can also reply to a message.'),
 ])
 
 

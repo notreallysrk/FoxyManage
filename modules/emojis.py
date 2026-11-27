@@ -8,8 +8,8 @@ from core import EMOJI_SLOTS, command, db, emoji_ids, esc, register_help, reply
 register_help('owner', [
     ('setemoji', 'Owner only. /setemoji &lt;slot&gt; [&lt;slot&gt; ...] followed by the same number of premium emojis (or reply to a message '
                  'that has them). /setemoji all = every slot, in the order of /emojis'),
-    ('emojis', 'Owner only. Show the emoji slots and which ones have a premium emoji'),
-    ('resetemoji', 'Owner only. /resetemoji &lt;slot&gt; or /resetemoji all'),
+    ('emojis', 'Bot owner only. View all available emoji slots and check which ones have a Premium emoji assigned.'),
+    ('resetemoji', 'Bot owner only. Reset one emoji slot or restore all slots. Usage: /resetemoji &lt;slot&gt; or /resetemoji all.'),
 ])
 
 

@@ -31,15 +31,15 @@ from modules.guard import nsfw_card, protect_card, send_cards
 from modules.warns import ACTIONS, apply_action
 
 register_help("nsfw", [
-    ("nsfw", "Show or toggle the NSFW filter: /nsfw on|off. Removes adult keywords and (if configured) adult images"),
-    ("nsfwaction", "Choose what happens to the sender: /nsfwaction delete|warn|mute|ban"),
-    ("nsfwlevel", "How strict the image check is: /nsfwlevel strict|normal. Strict also removes partly nude / swimwear / lingerie pictures"),
-    ("nsfwtest", "Admins: reply to a photo / sticker with /nsfwtest to see what the scanner finds in it"),
-    ("nsfwallow", "Exempt a user from the NSFW filter (reply or user id / @username). The card's Whitelist button does the same"),
-    ("nsfwunallow", "Remove a user's NSFW exemption"),
-    ("nsfwlist", "Show the custom words blocked in this chat"),
-    ("addnsfw", "Block an extra word or phrase: /addnsfw &lt;word&gt;"),
-    ("rmnsfw", "Stop blocking a custom word: /rmnsfw &lt;word&gt;"),
+    ("nsfw", "View or enable the NSFW filter. It removes blocked adult keywords and, when image scanning is configured, detected adult images. Usage: /nsfw on or /nsfw off."),
+    ("nsfwaction", "Choose the action for members who send blocked content: delete, warn, mute or ban. Usage: /nsfwaction delete|warn|mute|ban."),
+    ("nsfwlevel", "Choose the image-scanning level. Strict mode also checks partially nude, swimwear and lingerie images. Usage: /nsfwlevel strict|normal."),
+    ("nsfwtest", "Test the image scanner by replying to a photo or sticker with /nsfwtest. Admins only."),
+    ("nsfwallow", "Add a member to the NSFW exemption list. Reply to their message or provide their user ID or @username. The moderation card also has a Whitelist button."),
+    ("nsfwunallow", "Remove a member from the NSFW exemption list."),
+    ("nsfwlist", "View custom words blocked by the NSFW filter in this group."),
+    ("addnsfw", "Add a word or phrase to the block list. Usage: /addnsfw &lt;word&gt;."),
+    ("rmnsfw", "Remove a custom word or phrase from the block list. Usage: /rmnsfw &lt;word&gt;."),
 ])
 
 LOCAL_SCAN = importlib.util.find_spec("nudenet") is not None and importlib.util.find_spec("PIL") is not None

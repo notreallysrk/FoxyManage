@@ -5,10 +5,10 @@ import db
 from core import args_text, build_message, command, fill_for, plain_text, register_help, reply, split_quoted, target, watcher, esc
 
 register_help('notes', [
-    ('clear', 'Delete a note: /clear &lt;name&gt;'),
-    ('get', 'Show a saved note (or use #name)'),
-    ('notes', 'List the notes saved in this chat'),
-    ('save', 'Save a note: /save &lt;name&gt; &lt;text&gt; (or reply to a message)'),
+    ('clear', 'Delete a saved note. Usage: /clear &lt;name&gt;'),
+    ('get', 'Retrieve a saved note with /get &lt;name&gt; or by sending #name.'),
+    ('notes', 'View all notes saved in this group.'),
+    ('save', 'Save text or a replied message as a note. Usage: /save &lt;name&gt; &lt;text&gt;'),
 ])
 
 

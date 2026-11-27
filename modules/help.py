@@ -7,11 +7,11 @@ import db
 from config import OWNER_ID, POWERED_BY, START_IMAGE, START_VIDEO, HELP_IMAGE, SUPPORT_URL, UPDATES_URL
 from core import (HELP, build_message, callback, command, emo, emo_icon, emoji_ids, esc, log, mention, reply, sbtn, send_log, smallcaps, user_photo)
 
-HELP_ORDER = ["Fᴇᴅᴇʀᴀᴛɪᴏɴ", "Fɪʟᴛᴇʀs", "Lᴏᴄᴋs", "Nᴏᴛᴇs", "Rᴇᴘᴏʀᴛs", "Uѕᴇʀ", "Wᴇʟᴄᴏᴍᴇ", "Mᴏᴅᴇʀᴀᴛɪᴏɴ", "BɪᴏLɪɴᴋ", "Nѕғᴡ", "Cᴀᴘᴛᴄʜᴀ", "Oᴡɴᴇʀ"]
+HELP_ORDER = ["federation", "filters", "locks", "notes", "reports", "user", "welcome", "moderation", "biolink", "nsfw", "captcha", "owner"]
 LABELS = {
-    "federation": "Fᴇᴅᴇʀᴀᴛɪᴏɴ", "filters": "Fɪʟᴛᴇʀs", "locks": "Lᴏᴄᴋs", "notes": "Nᴏᴛᴇs",
-    "reports": "Rᴇᴘᴏʀᴛs", "user": "Uѕᴇʀ", "welcome": "Wᴇʟᴄᴏᴍᴇ", "moderation": "Mᴏᴅᴇʀᴀᴛɪᴏɴ",
-    "biolink": "BɪᴏLɪɴᴋ", "nsfw": "Nѕғᴡ", "captcha": "Cᴀᴘᴛᴄʜᴀ", "owner": "Oᴡɴᴇʀ"
+    "federation": "Federation", "filters": "Filters", "locks": "Locks", "notes": "Notes",
+    "reports": "Reports", "user": "User", "welcome": "Welcome", "moderation": "Moderation",
+    "biolink": "BioLink", "nsfw": "NSFW", "captcha": "Captcha", "owner": "Owner"
 }
 PAGE_CHARS = 780
 HELP_MENU_SIZE = 9
@@ -19,14 +19,10 @@ HELP_MENU_SIZE = 9
 def help_sections():
     return [s for s in HELP_ORDER if s in HELP] + [s for s in HELP if s not in HELP_ORDER]
 
-def _shout(text):
-    plain = html.unescape(text)
-    out = "".join(t if t.startswith(("/", "!")) else t.upper() for t in re.split(r"(\s+)", plain))
-    return html.escape(out, quote=False)
 
 def powered_by(ctx):
-    name = (POWERED_BY or (ctx.bot.first_name if ctx and ctx.bot else "") or "Lisa").upper()
-    return f'⊙ <b>POWERED BY :-</b> <a href="{esc(UPDATES_URL)}">⌜{esc(name)}⌟</a>'
+    name = POWERED_BY or (ctx.bot.first_name if ctx and ctx.bot else "") or "Foxy"
+    return f'<i>Powered by</i> <a href="{esc(UPDATES_URL)}">{esc(name)}</a>'
 
 def help_header(ctx, user):
     return f"✦✦ <b>Usage Guide for {mention(user.id, user.first_name)}</b>"
@@ -34,25 +30,32 @@ def help_header(ctx, user):
 def help_pages(section):
     lines = []
     for name, desc in HELP[section]:
-        head = f"/{name}" if " " not in name else name
-        lines.append(f"➻ {head} : {_shout(desc)}")
-    pages, cur = [], ""
-    for ln in lines:
-        if cur and len(cur) + len(ln) + 1 > PAGE_CHARS:
-            pages.append(cur)
-            cur = ""
-        cur += ("\n" if cur else "") + ln
-    if cur:
-        pages.append(cur)
-    return pages or ["➻ NO COMMANDS."]
+        if " " in name:
+            command_label = f"<b>{html.escape(name)}</b>"
+        else:
+            command_label = f"<code>/{html.escape(name)}</code>"
+        lines.append(f"• {command_label} — {desc}")
+    pages, current = [], ""
+    for line in lines:
+        if current and len(current) + len(line) + 1 > PAGE_CHARS:
+            pages.append(current)
+            current = ""
+        current += ("\n" if current else "") + line
+    if current:
+        pages.append(current)
+    return pages or ["No commands are listed in this section."]
+
 
 def help_text(section, ctx=None, page=0):
     pages = help_pages(section)
     page = max(0, min(page, len(pages) - 1))
-    title = _shout(LABELS.get(section, section.title()))
+    title = html.escape(LABELS.get(section, section.title()))
     more = f" ({page + 1}/{len(pages)})" if len(pages) > 1 else ""
-    return f"⊙ <u><b>{title} COMMANDS{more} :</b></u>\n<blockquote>{pages[page]}</blockquote>\n{powered_by(ctx)}"
-
+    return (
+        f"<b>{title} Commands{more}</b>\n\n"
+        f"{pages[page]}\n\n"
+        f"{powered_by(ctx)}"
+    )
 
 
 def help_markup(menu_page=0):
@@ -69,8 +72,8 @@ def help_markup(menu_page=0):
     prev_page = (menu_page - 1) % total_pages
     next_page = (menu_page + 1) % total_pages
     rows.append([
-        sbtn("↶ Pʀᴇᴠɪᴏᴜs", "success", callback_data=f"help:menu:{prev_page}:prev"),
-        sbtn("Nᴇxᴛ ↷", "success", callback_data=f"help:menu:{next_page}:next")
+        sbtn("Previous", "success", callback_data=f"help:menu:{prev_page}:prev"),
+        sbtn("Next", "success", callback_data=f"help:menu:{next_page}:next")
     ])
     return Markup(rows)
 
@@ -81,35 +84,37 @@ def section_markup(section, page=0, menu_page=0):
     rows = []
     if n > 1:
         rows.append([
-            sbtn("↶ Pʀᴇᴠɪᴏᴜs", "success", callback_data=f"help:{section}:{max(0, page - 1)}:{menu_page}"),
-            sbtn("Nᴇxᴛ ↷", "success", callback_data=f"help:{section}:{min(n - 1, page + 1)}:{menu_page}")
+            sbtn("Previous", "success", callback_data=f"help:{section}:{max(0, page - 1)}:{menu_page}"),
+            sbtn("Next", "success", callback_data=f"help:{section}:{min(n - 1, page + 1)}:{menu_page}")
         ])
-    rows.append([sbtn("✧ Bᴀᴄᴋ ✧", "danger", callback_data=f"help:back:{menu_page}")])
+    rows.append([sbtn("Back", "danger", callback_data=f"help:back:{menu_page}")])
     return Markup(rows)
 
 
 def welcome_intro_text():
     return (
         "<b>Greetings</b>\n\n"
-        "Give every new member a warm welcome, and send a goodbye when someone leaves. "
-        "Set your own text, add supported media, and personalize messages with placeholders, formatting and inline buttons.\n\n"
+        "Welcome new members with a custom message, and send a goodbye when someone leaves. "
+        "You can personalize your text, use supported media, and add formatting and inline buttons.\n\n"
         "<b>Admin commands</b>\n"
-        "• <code>/welcome</code> — preview your current welcome and check its status.\n"
-        "• <code>/welcome on</code> / <code>/welcome off</code> — enable or disable welcome messages.\n"
-        "• <code>/setwelcome &lt;text&gt;</code> — save your custom welcome text or set it using supported media.\n"
+        "• <code>/welcome</code> — preview the current welcome message and check its status.\n"
+        "• <code>/welcome on</code> — enable welcome messages.\n"
+        "• <code>/welcome off</code> — disable welcome messages.\n"
+        "• <code>/setwelcome &lt;text&gt;</code> — set a custom welcome message, or reply to supported media.\n"
         "• <code>/resetwelcome</code> — restore the default welcome message.\n\n"
-        "• <code>/goodbye</code> — preview your current goodbye and check its status.\n"
-        "• <code>/goodbye on</code> / <code>/goodbye off</code> — enable or disable goodbye messages.\n"
-        "• <code>/setgoodbye &lt;text&gt;</code> — save your custom goodbye text or set it using supported media.\n"
+        "• <code>/goodbye</code> — preview the current goodbye message and check its status.\n"
+        "• <code>/goodbye on</code> — enable goodbye messages.\n"
+        "• <code>/goodbye off</code> — disable goodbye messages.\n"
+        "• <code>/setgoodbye &lt;text&gt;</code> — set a custom goodbye message, or reply to supported media.\n"
         "• <code>/resetgoodbye</code> — restore the default goodbye message.\n\n"
-        "<i>Need examples? Tap Formatting to explore the options supported by this bot.</i>"
+        "<i>Select Formatting below for examples of the options supported by this bot.</i>"
     )
 
 
 def welcome_intro_markup(menu_page=0):
     return Markup([[
-        sbtn("✧ Bᴀᴄᴋ ✧", "danger", callback_data=f"help:back:{menu_page}"),
-        sbtn("Fᴏʀᴍᴀᴛᴛɪɴɢ", "primary", callback_data="welcome_guide:home")
+        sbtn("Back", "danger", callback_data=f"help:back:{menu_page}"),
+        sbtn("Formatting", "primary", callback_data="welcome_guide:home")
     ]])
 
 async def help_image(ctx):

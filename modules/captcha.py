@@ -16,12 +16,12 @@ from core import (callback, command, gbtn, is_admin, join_hook, left_hook, log, 
 from modules.guard import _restore
 
 register_help("captcha", [
-    ("captcha", "Show the captcha settings, or switch it: /captcha on|off. Premium users must boost the group before they can chat"),
-    ("captchaboosts", "How many boosts a Premium user must give: /captchaboosts &lt;1-10&gt; (default 4)"),
-    ("captchamode", "/captchamode premium = only Premium users get the boost captcha (default), /captchamode all = everyone gets a captcha (others just press Verify)"),
-    ("captchatime", "Kick users who don't solve it in time: /captchatime &lt;minutes&gt; or /captchatime off (default 10)"),
-    ("captchapass", "Let a muted user in without boosting (reply or user id / @username)"),
-    ("captchahelp", "How the premium captcha works and what the bot needs"),
+    ("captcha", "View captcha settings or enable/disable verification. In Premium mode, Premium members must meet the group's boost requirement before chatting. Usage: /captcha on or /captcha off."),
+    ("captchaboosts", "Set the number of boosts required from a Premium member. Usage: /captchaboosts &lt;1-10&gt;. Default: 4."),
+    ("captchamode", "Choose who must complete verification. Use premium to verify Premium members with the boost check, or all to show a captcha to everyone. Default: premium."),
+    ("captchatime", "Set the time allowed to complete verification. Members who do not finish in time are removed. Usage: /captchatime &lt;minutes&gt; or /captchatime off. Default: 10 minutes."),
+    ("captchapass", "Allow a muted member to pass verification without meeting the boost requirement. Reply to their message or provide their user ID or @username."),
+    ("captchahelp", "View details about Premium verification and the permissions the bot needs."),
 ])
 
 # ───────────────────────── font ─────────────────────────

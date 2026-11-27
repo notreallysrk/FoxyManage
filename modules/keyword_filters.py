@@ -5,9 +5,9 @@ import db
 from core import args_text, build_message, command, esc, fill_for, plain_text, register_help, reply, split_quoted, target, watcher
 
 register_help('filters', [
-    ('filter', 'Add a keyword filter: /filter &lt;word&gt; &lt;reply&gt; (or reply to a message)'),
-    ('filters', 'List the keyword filters of this chat'),
-    ('stop', 'Remove a filter: /stop &lt;word&gt;'),
+    ('filter', 'Save an automatic reply for a keyword. You can provide the reply as text or reply to an existing message. Usage: /filter &lt;word&gt; &lt;reply&gt;'),
+    ('filters', 'View all keyword filters saved in this group.'),
+    ('stop', 'Delete a keyword filter. Usage: /stop &lt;word&gt;'),
 ])
 
 
