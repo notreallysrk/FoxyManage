@@ -38,7 +38,7 @@ LABELS = {
     "phone": ("📞", "Phone"), "rtl": ("🔤", "RTL Text"), "videonote": ("📹", "Video Notes"),
     "all": ("🚫", "All Messages"),
 }
-LOCKS_PER_PAGE = 13
+LOCKS_PER_PAGE = 10
 RTL_RE = re.compile(r"[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F]")
 INVITE_RE = re.compile(r"(t\.me/(joinchat|\+)|telegram\.me/joinchat)", re.I)
 
@@ -66,13 +66,10 @@ def lock_keyboard(chat_id, page=0):
             Btn(status, callback_data=f"locks:toggle:{name}:{page}", api_kwargs={"style": style}),
             Btn("❓", callback_data=f"locks:info:{name}:{page}", api_kwargs={"style": "primary"}),
         ])
-    nav = []
-    if page:
-        nav.append(Btn("◀️", callback_data=f"locks:page:{page - 1}"))
-    nav.append(Btn("❌", callback_data="locks:close"))
-    if page < total - 1:
-        nav.append(Btn("▶️", callback_data=f"locks:page:{page + 1}"))
-    rows.append(nav)
+    previous = Btn("◀️", callback_data=f"locks:page:{page - 1}", api_kwargs={"style": "danger"}) if page else Btn("◀️", callback_data="locks:noop", api_kwargs={"style": "danger"})
+    close = Btn("❌", callback_data="locks:close", api_kwargs={"style": "danger"})
+    next_page = Btn("▶️", callback_data=f"locks:page:{page + 1}", api_kwargs={"style": "primary"}) if page < total - 1 else Btn("▶️", callback_data="locks:noop", api_kwargs={"style": "primary"})
+    rows.append([previous, close, next_page])
     return Markup(rows), page, total
 
 
@@ -93,7 +90,8 @@ def lock_panel_rich(chat, page):
     page = max(0, min(page, total - 1))
     locked = get_locked(chat.id)
     rows = ["<tr><th>Lock's Name</th><th>Lock Status</th><th>Usage</th></tr>"]
-    for name in names[page * LOCKS_PER_PAGE:(page + 1) * LOCKS_PER_PAGE]:
+    current = names[page * LOCKS_PER_PAGE:(page + 1) * LOCKS_PER_PAGE]
+    for name in current:
         emoji, label = LABELS[name]
         active = name in locked
         status = "🔴 Locked" if active else "🟢 Unlocked"
@@ -105,18 +103,25 @@ def lock_panel_rich(chat, page):
             f'<td><tg-button type="callback_data" style="primary" data="locks:info:{name}:{page}">❓</tg-button></td>'
             "</tr>"
         )
-    prev = f'<tg-button type="callback_data" style="success" data="locks:page:{page - 1}">◀️</tg-button>' if page else '<tg-button type="disabled">◀️</tg-button>'
-    nxt = f'<tg-button type="callback_data" style="primary" data="locks:page:{page + 1}">▶️</tg-button>' if page < total - 1 else '<tg-button type="disabled">▶️</tg-button>'
+    previous = (
+        f'<tg-button type="callback_data" style="danger" data="locks:page:{page - 1}">◀️</tg-button>'
+        if page > 0 else
+        '<tg-button type="disabled" style="danger">◀️</tg-button>'
+    )
+    next_page = (
+        f'<tg-button type="callback_data" style="primary" data="locks:page:{page + 1}">▶️</tg-button>'
+        if page < total - 1 else
+        '<tg-button type="disabled" style="primary">▶️</tg-button>'
+    )
     title = esc(chat.title or "Group")
     html = (
         f"<h2>🔒 Permissions &amp; Locks • 🦊 {title}</h2>"
         f"<p>(Page {page + 1}/{total})</p>"
         f"<table bordered striped>{''.join(rows)}</table>"
         "<blockquote>Tap buttons in the table to toggle permissions, tap ❓ for lock usage.</blockquote>"
-        f'<tg-button-row align="center">{prev}<tg-button type="callback_data" style="danger" data="locks:close">❌</tg-button>{nxt}</tg-button-row>'
+        f'<tg-button-row align="center">{previous}<tg-button type="callback_data" style="danger" data="locks:close">❌</tg-button>{next_page}</tg-button-row>'
     )
     return html, total
-
 
 async def rich_api(method, payload):
     async with httpx.AsyncClient(timeout=20) as client:
@@ -184,6 +189,9 @@ async def locks_callback(update, ctx):
         except Exception:
             pass
         await query.answer("Locks panel closed.")
+        return
+    if action == "noop":
+        await query.answer()
         return
     if action == "page":
         try:
