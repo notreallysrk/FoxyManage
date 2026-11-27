@@ -16,7 +16,7 @@ def build_text(user, chat, bot):
         f"HEY ~ <b>{mention(user.id, user.first_name)}</b> 👋\n"
         f"━━━━━━━━━━━━━━━━━━\n\n"
         f"THANKS FOR REQUESTING TO JOIN <b>{esc(chat.title)}</b>!\n\n"
-        f"🤖 I AM <b>{esc(bot.first_name or "Bot")}</b> — A GROUP MANAGEMENT BOT\n\n"
+        f"🤖 I AM <b>{esc(bot.first_name or 'Bot')}</b> — A GROUP MANAGEMENT BOT\n\n"
         "<blockquote>🚫 Deletes messages with 18+ and abusive words\n"
         "🛡 Restricts users who send banwords\n"
         "👮 Admins are always excluded\n"
