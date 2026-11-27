@@ -1,21 +1,20 @@
 """Welcome / goodbye messages: text or media (photo, video, GIF, sticker, voice, document), formatting,
 placeholders and coloured inline buttons. /markdownhelp shows the full guide."""
-import asyncio
 import html
 import re
 
+from telegram import InlineKeyboardMarkup as Markup
 from telegram.error import TelegramError
 
 import db
 from core import (COMMANDS, command, esc, fill_for, is_admin, join_hook, left_hook, log, md_from_entities, parse_buttons,
-                  build_message, visible_len, CUSTOM_EMOJI_MD, register_help, reply, target)
+                  build_message, visible_len, CUSTOM_EMOJI_MD, register_help, reply, target, callback, sbtn)
 
 register_help("welcome", [
     ("markdownhelp", "How to format welcome/goodbye messages: markdown, placeholders, buttons, button colours"),
     ("welcome", "Live preview of the welcome message. /welcome on|off to enable or disable it"),
     ("setwelcome", "Set the welcome: text, or reply to a photo / video / GIF / sticker / voice / document (add text after the command, or use its caption)"),
     ("resetwelcome", "Restore the default welcome message"),
-    ("cleanwelcome", "Delete the previous welcome on a new join and auto-delete it after 5 minutes"),
     ("goodbye", "Live preview of the goodbye message. /goodbye on|off to enable or disable it"),
     ("setgoodbye", "Set the goodbye message (same options as /setwelcome)"),
     ("resetgoodbye", "Restore the default goodbye message"),
@@ -25,53 +24,105 @@ DEFAULT_WELCOME = "Hey {first}, welcome to {chatname}!"
 DEFAULT_GOODBYE = "Goodbye {first}!"
 MAX_TEXT, MAX_CAPTION = 1000, 1024
 
-MD_HELP = (
-    "<b>Custom welcome / goodbye messages</b>\n\n"
-    "<b>Set it</b>\n"
-    "/setwelcome your text — or send/reply to a photo, video, GIF, sticker, voice or document with /setwelcome "
-    "(add text after the command, or use the media's own caption). Same for /setgoodbye.\n"
-    "/welcome shows a live preview · /welcome off disables · /resetwelcome restores the default.\n\n"
-    "<b>Formatting</b>\n"
-    "<code>*bold*</code> <code>_italic_</code> <code>__underline__</code> <code>~strike~</code> "
-    "<code>||spoiler||</code> <code>`code`</code> <code>[text](https://example.com)</code>\n\n"
-    "<b>Premium emoji</b>\n"
-    "Just type them in your /setwelcome text (or in the media's caption) — they are kept. "
-    "Premium emoji only show up if the bot owner has bought extra usernames for the bot on Fragment; "
-    "otherwise Telegram shows the normal emoji instead.\n\n"
-    "<b>Placeholders</b>\n"
-    "<code>{first} {last} {fullname} {mention} {username} {id} {chatname} {count}</code>\n"
-    "<code>{rules}</code> adds a Rules button when this chat has rules saved; "
-    "<code>{rules:same}</code> places it beside the previous button.\n\n"
-    "<b>Clean welcome</b>\n"
-    "<code>/cleanwelcome on</code> deletes the previous welcome when another member joins and "
-    "automatically deletes the latest welcome after 5 minutes. Use <code>/cleanwelcome off</code> to disable it.\n\n"
-    "<b>Inline buttons</b> (own line each)\n"
-    "<code>[Rules](buttonurl://https://example.com/rules)</code>\n"
-    "Tip: a line that contains only <code>[Text](https://link)</code> also becomes a button.\n"
-    "Add <code>:same</code> at the end of the link to put it on the same row as the previous button:\n"
-    "<code>[Chat](buttonurl://https://t.me/mychat:same)</code>\n"
-    "Max 8 buttons, 4 per row. Links must be http(s):// or tg://.\n\n"
-    "<b>Button colours</b>\n"
-    "Add a colour after the link: <code>:primary</code> (blue), <code>:success</code> (green), "
-    "<code>:danger</code> (red). No colour (or <code>:default</code>) keeps the normal look. "
-    "Combine with <code>:same</code> in any order:\n"
-    "<code>[Join](buttonurl://https://t.me/mychat:success)</code>\n"
-    "<code>[Rules](buttonurl://https://example.com/rules:danger:same)</code>\n\n"
-    "<b>Example</b>\n"
-    "<pre>/setwelcome Welcome {mention} to *{chatname}*!\n"
-    "Please read the _rules_.\n"
-    "[Rules](buttonurl://https://example.com/rules)\n"
-    "[Channel](buttonurl://https://t.me/mychannel:success)\n"
-    "[Support](buttonurl://https://t.me/mysupport:danger:same)</pre>\n\n"
-    "<b>Limits</b>\n"
-    "Text up to 1000 characters; with media the caption can be up to 1024. Stickers cannot have captions: "
-    "the text is sent right after the sticker."
+GUIDE_HOME = (
+    "<b>Welcome / Goodbye Formatting</b>\n\n"
+    "Choose a topic below to see the syntax and examples currently supported by this bot.\n\n"
+    "Use /setwelcome to save a welcome message and /welcome to preview it."
 )
+
+GUIDE_PAGES = {
+    "markdown": (
+        "<b>Markdown formatting</b>\n\n"
+        "<b>Bold</b>\n<code>*your text*</code>\n\n"
+        "<i>Italic</i>\n<code>_your text_</code>\n\n"
+        "<u>Underline</u>\n<code>__your text__</code>\n\n"
+        "<s>Strikethrough</s>\n<code>~your text~</code>\n\n"
+        "<tg-spoiler>Spoiler</tg-spoiler>\n<code>||hidden text||</code>\n\n"
+        "<b>Inline code</b>\n<code>`code here`</code>\n\n"
+        "<b>Code block</b>\n<code>```\ncode here\n```</code>\n\n"
+        "<b>Clickable text link</b>\n<code>[Open site](https://example.com)</code>\n\n"
+        "Telegram formatting and premium custom emoji entities are also preserved when you set the message by sending/replying to a formatted message."
+    ),
+    "fillings": (
+        "<b>Welcome placeholders</b>\n\n"
+        "<code>{first}</code> — user's first name\n"
+        "<code>{last}</code> — user's last name\n"
+        "<code>{fullname}</code> — full name\n"
+        "<code>{mention}</code> — clickable user mention\n"
+        "<code>{username}</code> — @username (or mention if no username)\n"
+        "<code>{id}</code> — Telegram user ID\n"
+        "<code>{chatname}</code> — group name\n"
+        "<code>{count}</code> — current member count (when available)\n\n"
+        "Example:\n<pre>Welcome {mention}!\nYou are member #{count} of {chatname}.</pre>"
+    ),
+    "buttons": (
+        "<b>Inline buttons</b>\n\n"
+        "Put each button on its own line:\n"
+        "<code>[Rules](buttonurl://https://example.com/rules)</code>\n\n"
+        "A plain link line also becomes a button:\n"
+        "<code>[Channel](https://t.me/mychannel)</code>\n\n"
+        "<b>Button colours</b>\n"
+        "<code>:primary</code> — blue\n"
+        "<code>:success</code> — green\n"
+        "<code>:danger</code> — red\n\n"
+        "Example: <code>[Join](buttonurl://https://t.me/mygroup:success)</code>\n\n"
+        "<b>Same row</b>\nAdd <code>:same</code> to place a button beside the previous one:\n"
+        "<code>[Help](buttonurl://https://t.me/help:primary:same)</code>\n\n"
+        "Up to 8 buttons total, with up to 4 buttons in one row. Supported links: http(s):// and tg://."
+    ),
+    "media": (
+        "<b>Welcome setup & media</b>\n\n"
+        "<b>Commands</b>\n"
+        "<code>/welcome</code> — show current settings and preview\n"
+        "<code>/welcome on</code> / <code>/welcome off</code> — enable or disable\n"
+        "<code>/setwelcome text</code> — save custom text\n"
+        "<code>/resetwelcome</code> — restore default\n\n"
+        "<code>/goodbye</code>, <code>/goodbye on/off</code>, <code>/setgoodbye</code>, and <code>/resetgoodbye</code> manage leave messages.\n\n"
+        "<b>Supported media</b>\nPhoto, video, GIF/animation, sticker, voice and document. Reply to media with /setwelcome, or send media with /setwelcome in its caption.\n\n"
+        "For stickers, the welcome text is sent as a separate message after the sticker.\n"
+        "Text limit: 1000 characters; media caption limit: 1024 characters."
+    ),
+}
+
+
+def guide_markup():
+    return Markup([
+        [sbtn("Markdown formatting", "primary", callback_data="welcome_guide:markdown"),
+         sbtn("Fillings", "primary", callback_data="welcome_guide:fillings")],
+        [sbtn("Buttons", "primary", callback_data="welcome_guide:buttons"),
+         sbtn("Media & setup", "primary", callback_data="welcome_guide:media")],
+    ])
+
+
+def guide_back_markup():
+    return Markup([[sbtn("↶ Back", "success", callback_data="welcome_guide:home")]])
+
 
 
 @command("markdownhelp", "formatting")
 async def cmd_mdhelp(update, ctx):
-    await reply(update, MD_HELP)
+    await reply(update, GUIDE_HOME, reply_markup=guide_markup())
+
+
+@callback(r"^welcome_guide:")
+async def welcome_guide_cb(update, ctx):
+    q = update.callback_query
+    page = q.data.split(":", 1)[1]
+    await q.answer()
+    if page == "home":
+        text, markup = GUIDE_HOME, guide_markup()
+    elif page in GUIDE_PAGES:
+        text, markup = GUIDE_PAGES[page], guide_back_markup()
+    else:
+        return
+    try:
+        if q.message.photo or q.message.video:
+            await q.message.edit_caption(caption=text, reply_markup=markup)
+        else:
+            await q.message.edit_text(text, reply_markup=markup)
+    except Exception as e:
+        if "not modified" not in str(e).lower():
+            log.warning("Welcome guide edit failed: %s", e)
 
 
 # ───────────────────────── media ─────────────────────────
@@ -100,38 +151,21 @@ async def send_greeting(bot, chat_id, cfg, default_text, user, chat, count=None)
     """Send a welcome/goodbye (text or media + caption + buttons) to chat_id."""
     raw = cfg.get("text", default_text if not cfg.get("media") else "")
     media = cfg.get("media")
-    # Rules button placeholder uses the existing /setrules storage and /start deep-link.
-    if "{rules" in raw:
-        saved_rules = db.get(f"c:{chat.id}", "rules")
-        if saved_rules:
-            bot_username = getattr(bot, "username", None)
-            if not bot_username:
-                try:
-                    bot_username = (await bot.get_me()).username
-                except Exception:
-                    bot_username = None
-            if bot_username:
-                raw = raw.replace("{rules:same}", f"[Rules](buttonurl://https://t.me/{bot_username}?start=rules_{chat.id}:same)")
-                raw = raw.replace("{rules}", f"[Rules](buttonurl://https://t.me/{bot_username}?start=rules_{chat.id})")
-            else:
-                raw = raw.replace("{rules:same}", "").replace("{rules}", "")
-        else:
-            raw = raw.replace("{rules:same}", "").replace("{rules}", "")
     has_text = bool(parse_buttons(raw, True)[0])
     txt, kb = build_message(raw, fill_for(user, chat, count), link_lines=True)
 
     async def deliver(txt, with_media=True, **fmt):
         if not (media and with_media):
-            return [await bot.send_message(chat_id, txt, reply_markup=kb, **fmt)]
+            return await bot.send_message(chat_id, txt, reply_markup=kb, **fmt)
         kind, fid = media["type"], media["file_id"]
         if kind == "sticker":
-            sent_messages = [await bot.send_sticker(chat_id, fid, reply_markup=None if has_text else kb)]
+            await bot.send_sticker(chat_id, fid, reply_markup=None if has_text else kb)
             if has_text:
-                sent_messages.append(await bot.send_message(chat_id, txt, reply_markup=kb, **fmt))
-            return sent_messages
+                await bot.send_message(chat_id, txt, reply_markup=kb, **fmt)
+            return
         send = {"photo": bot.send_photo, "video": bot.send_video, "animation": bot.send_animation,
                 "voice": bot.send_voice, "document": bot.send_document}[kind]
-        return [await send(chat_id, fid, caption=txt if has_text else None, reply_markup=kb, **fmt)]
+        return await send(chat_id, fid, caption=txt if has_text else None, reply_markup=kb, **fmt)
 
     plain = _plain(txt)                  # no tags: also drops <tg-emoji> (premium emoji) and bad nesting
     attempts = [(txt, True, {}), (plain, True, {"parse_mode": None})]
@@ -220,35 +254,6 @@ _greeting_cmds("welcome", True, DEFAULT_WELCOME)
 _greeting_cmds("goodbye", False, DEFAULT_GOODBYE)
 
 
-# ───────────────────────── clean welcome ─────────────────────────
-CLEAN_WELCOME_SECONDS = 300
-
-
-@command("cleanwelcome")
-async def cmd_cleanwelcome(update, ctx):
-    chat = await target(update, ctx)
-    if not chat:
-        return
-    if not ctx.args or ctx.args[0].lower() not in ("on", "off", "yes", "no"):
-        cfg = db.get(f"c:{chat.id}", "welcome", {})
-        enabled = bool(cfg.get("clean", False))
-        return await reply(update, f"Clean welcome is <b>{'on' if enabled else 'off'}</b>.\nUse /cleanwelcome on or /cleanwelcome off.")
-    if not await is_admin(chat, update.effective_user.id, ctx):
-        return await reply(update, "Admins only.")
-    cfg = db.get(f"c:{chat.id}", "welcome", {})
-    cfg["clean"] = ctx.args[0].lower() in ("on", "yes")
-    db.put(f"c:{chat.id}", "welcome", cfg)
-    await reply(update, "Clean welcome turned " + ("on." if cfg["clean"] else "off."))
-
-
-async def _delete_after_five_minutes(bot, chat_id, message_id):
-    await asyncio.sleep(CLEAN_WELCOME_SECONDS)
-    try:
-        await bot.delete_message(chat_id, message_id)
-    except TelegramError:
-        pass
-
-
 # ───────────────────────── automatic sending ─────────────────────────
 @join_hook(90)
 async def welcome_join(update, ctx, u, adder_admin):
@@ -256,25 +261,11 @@ async def welcome_join(update, ctx, u, adder_admin):
     cfg = db.get(f"c:{chat.id}", "welcome", {})
     if u.is_bot or not cfg.get("on", True):
         return
-    if cfg.get("clean", False):
-        previous_ids = cfg.get("last_message_ids") or ([cfg["last_message_id"]] if cfg.get("last_message_id") else [])
-        for previous_id in previous_ids:
-            try:
-                await ctx.bot.delete_message(chat.id, previous_id)
-            except TelegramError:
-                pass
     try:
         count = await ctx.bot.get_chat_member_count(chat.id)
     except Exception:
         count = ""
-    sent = await send_greeting(ctx.bot, chat.id, cfg, DEFAULT_WELCOME, u, chat, count)
-    if cfg.get("clean", False) and sent:
-        sent_ids = [message.message_id for message in sent if message]
-        cfg["last_message_ids"] = sent_ids
-        cfg.pop("last_message_id", None)
-        db.put(f"c:{chat.id}", "welcome", cfg)
-        for message_id in sent_ids:
-            asyncio.create_task(_delete_after_five_minutes(ctx.bot, chat.id, message_id))
+    await send_greeting(ctx.bot, chat.id, cfg, DEFAULT_WELCOME, u, chat, count)
 
 
 @left_hook
