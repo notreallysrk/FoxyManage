@@ -15,8 +15,8 @@ from core import (HELP, build_message, callback, command, emo, emo_icon, emoji_i
                   send_log, smallcaps, user_photo)
 
 # Order of the buttons in /help; sections that are not listed here are appended at the end.
-HELP_ORDER = ["federation", "filters", "locks", "notes", "reports", "user", "welcome", "moderation",
-              "biolink", "nsfw", "captcha", "owner"]
+HELP_ORDER = ["Fᴇᴅᴇʀᴀᴛɪᴏɴ", "Fɪʟᴛᴇʀs", "Lᴏᴄᴋs", "Nᴏᴛᴇs", "Rᴇᴘᴏʀᴛs", "Uѕᴇʀ", "Wᴇʟᴄᴏᴍᴇ", "Mᴏᴅᴇʀᴀᴛɪᴏɴ",
+              "BɪᴏLɪɴᴋ", "Nѕғᴡ", "Cᴀᴘᴛᴄʜᴀ", "Oᴡɴᴇʀ"]
 LABELS = {"nsfw": "NSFW", "biolink": "BioLink"}
 PAGE_CHARS = 780
 
@@ -39,7 +39,7 @@ def powered_by(ctx):
 
 
 def help_header(ctx, user):
-    return f"✦✦ <b>Usage Guide for {mention(user.id, user.first_name)} ♡</b>"
+    return f"✦✦ <b>Usage Guide for {mention(user.id, user.first_name)} </b>"
 
 
 def help_pages(section):
@@ -72,7 +72,7 @@ def help_markup():
     names = help_sections()
     rows = [[sbtn(LABELS.get(s, s.title()), "primary", callback_data=f"help:{s}") for s in names[i:i + 2]]
             for i in range(0, len(names), 2)]
-    rows.append([sbtn("close", "danger", callback_data="help:close")])
+    rows.append([sbtn("✖ Cʟᴏsᴇ ✖", "danger", callback_data="help:close")])
     return Markup(rows)
 
 
@@ -82,11 +82,11 @@ def section_markup(section, page=0):
     if n > 1:
         nav = []
         if page > 0:
-            nav.append(sbtn("◀ PREV", "primary", callback_data=f"help:{section}:{page - 1}"))
+            nav.append(sbtn("↶ Pʀᴇᴠɪᴏᴜs", "success", callback_data=f"help:{section}:{page - 1}"))
         if page < n - 1:
-            nav.append(sbtn("NEXT ▶", "primary", callback_data=f"help:{section}:{page + 1}"))
+            nav.append(sbtn("↷ Nᴇxᴛ", "success", callback_data=f"help:{section}:{page + 1}"))
         rows.append(nav)
-    rows.append([sbtn("• BACK •", "success", callback_data="help:back")])
+    rows.append([sbtn("✧ Bᴀᴄᴋ ✧", "danger", callback_data="help:back")])
     return Markup(rows)
 
 
