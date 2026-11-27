@@ -1,3 +1,4 @@
+
 """/help menu and /start. Each module adds its own section with register_help().
 
 Look of every help page: a picture on top, an underlined heading, the commands as "➻ /cmd : DESCRIPTION" inside a
@@ -17,7 +18,7 @@ from core import (HELP, build_message, callback, command, emo, emo_icon, emoji_i
 HELP_ORDER = ["federation", "filters", "locks", "notes", "reports", "user", "welcome", "moderation",
               "biolink", "nsfw", "captcha", "owner"]
 LABELS = {"nsfw": "NSFW", "biolink": "BioLink"}
-PAGE_CHARS = 780          # body size of one help page (a photo caption may hold 1024 characters in total)
+PAGE_CHARS = 780
 
 
 def help_sections():
@@ -37,10 +38,8 @@ def powered_by(ctx):
     return f'⊙ <b>POWERED BY :-</b> <a href="{esc(UPDATES_URL)}">⌜{esc(name)}⌟</a>'
 
 
-def help_header(ctx):
-    return ("⊙ <u><b>HELP MENU :</b></u>\n\n"
-            "<blockquote>➻ CHOOSE A CATEGORY BELOW TO SEE ITS COMMANDS.\n"
-            "➻ ALL COMMANDS WORK WITH THE FOLLOWING: / !</blockquote>\n\n" + powered_by(ctx))
+def help_header(ctx, user):
+    return f"✦✦ <b>Usage Guide for {mention(user.id, user.first_name)} ♡</b>"
 
 
 def help_pages(section):
@@ -92,7 +91,7 @@ def section_markup(section, page=0):
 
 
 async def help_image(ctx):
-    """Picture for the help pages: START_IMAGE, else the bot's profile picture ('' = none, text only)."""
+    """Picture for the help pages: START_IMAGE, else the bot's profile picture."""
     if START_IMAGE:
         return START_IMAGE
     if "start_photo" not in ctx.bot_data:
@@ -101,7 +100,7 @@ async def help_image(ctx):
 
 
 async def send_help(update, ctx, text, kb):
-    """Help message with the picture on top; plain text if there is no picture or it cannot be sent."""
+    """Help message with the picture on top; plain text if there is no picture."""
     img = await help_image(ctx)
     if img:
         try:
@@ -114,7 +113,7 @@ async def send_help(update, ctx, text, kb):
 
 
 async def _show(q, text, kb):
-    """Edit the help message in place (a picture message keeps its picture and only the caption changes)."""
+    """Edit the help message in place."""
     try:
         if q.message.photo:
             await q.message.edit_caption(caption=text, reply_markup=kb)
@@ -130,14 +129,18 @@ async def help_cb(update, ctx):
     q = update.callback_query
     arg = q.data.split(":", 1)[1]
     await q.answer()
+
     if arg == "close":
         return await q.message.delete()
+
     if arg == "back":
-        return await _show(q, help_header(ctx), help_markup())
+        return await _show(q, help_header(ctx, q.from_user), help_markup())
+
     section, page = arg, 0
     if ":" in arg:
         section, _, p = arg.rpartition(":")
         page = int(p) if p.isdigit() else 0
+
     if section in HELP:
         await _show(q, help_text(section, ctx, page), section_markup(section, page))
 
@@ -147,7 +150,9 @@ async def cmd_help(update, ctx):
     if update.effective_chat.type != ChatType.PRIVATE:
         kb = Markup([[sbtn("Help", "primary", url=f"https://t.me/{ctx.bot.username}?start=help")]])
         return await reply(update, "Contact me in private for the full command list.", reply_markup=kb)
-    await send_help(update, ctx, help_header(ctx), help_markup())
+
+    user = update.effective_user
+    await send_help(update, ctx, help_header(ctx, user), help_markup())
 
 
 def start_content(ctx, user, custom):
@@ -179,18 +184,23 @@ def start_content(ctx, user, custom):
 @command("start")
 async def cmd_start(update, ctx):
     user, chat = update.effective_user, update.effective_chat
+
     if chat.type != ChatType.PRIVATE:
         return await reply(update, "I'm alive! Use /help in private to see what I can do.")
+
     payload = ctx.args[0] if ctx.args else ""
-    # Logger: every /start in private is reported, as many times as the user presses it
+
+    # Logger: every /start in private is reported.
     uname = f"@{esc(user.username)}" if user.username else "—"
     await send_log(ctx.bot, f"👤 <b>User started the bot</b>\n"
                             f"Name: {mention(user.id, user.full_name)}\n"
                             f"Username: {uname}\n"
                             f"ID: <code>{user.id}</code>" + (f"\nPayload: <code>{esc(payload)}</code>" if payload else ""),
                    photo=await user_photo(ctx.bot, user.id))
+
     if payload == "help":
-        return await send_help(update, ctx, help_header(ctx), help_markup())
+        return await send_help(update, ctx, help_header(ctx, user), help_markup())
+
     if payload.startswith("rules_"):
         cid = payload[6:]
         rules = db.get(f"c:{cid}", "rules")
@@ -198,21 +208,27 @@ async def cmd_start(update, ctx):
             return await reply(update, "This chat has no rules set yet.")
         txt, kb = build_message(rules)
         return await reply(update, "<b>Rules</b>\n\n" + txt, reply_markup=kb)
-    custom = bool(emoji_ids())                           # premium emojis are set: try them first
+
+    custom = bool(emoji_ids())
     text, kb = start_content(ctx, user, custom)
+
     img = START_IMAGE
-    if not img:                                           # the bot's own profile picture, looked up once
+    if not img:
         if "start_photo" not in ctx.bot_data:
             ctx.bot_data["start_photo"] = await user_photo(ctx.bot, ctx.bot.id) or ""
         img = ctx.bot_data["start_photo"]
-    for use_custom in ((True, False) if custom else (False,)):    # premium emojis first, then plain emojis
+
+    for use_custom in ((True, False) if custom else (False,)):
         text, kb = start_content(ctx, user, use_custom)
-        for pic in ((img, "") if img else ("",)):                  # then the picture, then plain text
+        for pic in ((img, "") if img else ("",)):
             try:
                 if pic:
                     return await update.effective_message.reply_photo(pic, caption=text, reply_markup=kb)
                 return await reply(update, text, reply_markup=kb)
             except Exception:
-                log.warning("start message failed (premium emojis: %s, picture: %s)", use_custom, bool(pic), exc_info=True)
+                log.warning(
+                    "start message failed (premium emojis: %s, picture: %s)",
+                    use_custom, bool(pic), exc_info=True
+                )
                 if pic and not use_custom:
-                    ctx.bot_data["start_photo"] = ""               # do not try this picture again
+                    ctx.bot_data["start_photo"] = ""
