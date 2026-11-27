@@ -1,0 +1,91 @@
+{
+  "name": "Lisa Group Manager Bot",
+  "description": "LisaProBot-style Telegram group management bot: federations, filters, locks, notes, reports, warns, welcome, bio-link and NSFW filters.",
+  "keywords": [
+    "telegram",
+    "group-management",
+    "bot",
+    "python"
+  ],
+  "stack": "heroku-24",
+  "buildpacks": [
+    {
+      "url": "heroku/python"
+    }
+  ],
+  "env": {
+    "BOT_TOKEN": {
+      "description": "Bot token from @BotFather",
+      "required": true
+    },
+    "OWNER_ID": {
+      "description": "Your Telegram numeric user id (get it from @userinfobot)",
+      "required": true
+    },
+    "LOG_CHANNEL_ID": {
+      "description": "Optional: chat/channel id for logs (bot start, new groups, new users). Add the bot there as admin.",
+      "required": false
+    },
+    "JOIN_PHOTO": {
+      "description": "Optional: image URL or file_id for the join-request DM. Empty = bot profile picture.",
+      "required": false
+    },
+    "MONGO_URL": {
+      "description": "MongoDB connection string (MongoDB Atlas free tier works). Stores all bot settings. Leave empty to use the Heroku Postgres add-on instead.",
+      "required": false
+    },
+    "MONGO_DB_NAME": {
+      "description": "Optional: MongoDB database name if your MONGO_URL has none",
+      "value": "lisa_bot",
+      "required": false
+    },
+    "SUPPORT_URL": {
+      "description": "Support group link for the /start button",
+      "value": "https://t.me/telegram",
+      "required": false
+    },
+    "OWNER_URL": {
+      "description": "Owner button link on /start (e.g. https://t.me/yourusername). Empty = opens a chat with OWNER_ID",
+      "required": false
+    },
+    "UPDATES_URL": {
+      "description": "Updates channel link for the /start button",
+      "value": "https://t.me/telegram",
+      "required": false
+    },
+    "SIGHTENGINE_USER": {
+      "description": "Optional fallback only: Sightengine API user (NSFW images are scanned locally without it)",
+      "required": false
+    },
+    "SIGHTENGINE_SECRET": {
+      "description": "Optional: Sightengine API secret",
+      "required": false
+    },
+    "NSFW_THRESHOLD": {
+      "description": "Optional: image NSFW score (0-1) above which content is removed (default 0.6)",
+      "value": "0.6",
+      "required": false
+    },
+    "FOOTER_TEXT": {
+      "description": "Optional: text of the footer line on the bio-link / NSFW cards (links to UPDATES_URL)",
+      "value": "Updates",
+      "required": false
+    },
+    "START_IMAGE": {
+      "description": "Optional: picture on top of the /start message (image URL or file_id). Empty = the bot's profile picture",
+      "value": "",
+      "required": false
+    }
+  },
+  "addons": [
+    {
+      "plan": "heroku-postgresql:essential-0"
+    }
+  ],
+  "formation": {
+    "worker": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  }
+}
