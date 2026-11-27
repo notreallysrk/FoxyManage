@@ -87,6 +87,28 @@ def section_markup(section, page=0, menu_page=0):
     rows.append([sbtn("✧ Bᴀᴄᴋ ✧", "danger", callback_data=f"help:back:{menu_page}")])
     return Markup(rows)
 
+
+def welcome_intro_text():
+    return (
+        "<b>Greetings</b>\n\n"
+        "Give your members a warm welcome with the Welcome system, or send a goodbye message when they leave.\n\n"
+        "<b>Admin commands:</b>\n"
+        "- <code>/welcome</code> or <code>/welcome on/off</code>: Preview and enable/disable welcome messages.\n"
+        "- <code>/goodbye</code> or <code>/goodbye on/off</code>: Preview and enable/disable goodbye messages.\n"
+        "- <code>/setwelcome &lt;text&gt;</code>: Set a welcome message. You can also reply to photo, video, GIF, sticker, voice or document media.\n"
+        "- <code>/resetwelcome</code>: Restore the default welcome message.\n"
+        "- <code>/setgoodbye &lt;text&gt;</code>: Set a goodbye message, including supported media.\n"
+        "- <code>/resetgoodbye</code>: Restore the default goodbye message.\n\n"
+        "Welcome and goodbye messages support the bot's existing formatting, placeholders, premium custom emoji and coloured inline buttons."
+    )
+
+
+def welcome_intro_markup(menu_page=0):
+    return Markup([[
+        sbtn("✧ Bᴀᴄᴋ ✧", "danger", callback_data=f"help:back:{menu_page}"),
+        sbtn("Fᴏʀᴍᴀᴛᴛɪɴɢ", "primary", callback_data="welcome_guide:home")
+    ]])
+
 async def help_image(ctx):
     if HELP_IMAGE:
         return HELP_IMAGE
@@ -137,6 +159,9 @@ async def help_cb(update, ctx):
     section = parts[0]
     page = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
     menu_page = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
+
+    if section == "welcome":
+        return await _show(q, welcome_intro_text(), welcome_intro_markup(menu_page))
 
     if section in HELP:
         await _show(q, help_text(section, ctx, page), section_markup(section, page, menu_page))
