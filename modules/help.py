@@ -85,7 +85,7 @@ def help_markup():
     names = help_sections()
     rows = [[sbtn(LABELS.get(s, s.title()), "primary", callback_data=f"help:{s}") for s in names[i:i + 2]]
             for i in range(0, len(names), 2)]
-    rows.append([sbtn("✖ Cʟᴏsᴇ ✖", "danger", callback_data="help:close")])
+    rows.append([sbtn("⤫ Cʟᴏsᴇ ⤫", "danger", callback_data="help:close")])
     return Markup(rows)
 
 
