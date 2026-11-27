@@ -54,6 +54,7 @@ def help_text(section, ctx=None, page=0):
     return f"⊙ <u><b>{title} COMMANDS{more} :</b></u>\n<blockquote>{pages[page]}</blockquote>\n{powered_by(ctx)}"
 
 
+
 def help_markup(menu_page=0):
     names = help_sections()
     total_pages = max(1, (len(names) + HELP_MENU_SIZE - 1) // HELP_MENU_SIZE)
@@ -68,8 +69,8 @@ def help_markup(menu_page=0):
     prev_page = (menu_page - 1) % total_pages
     next_page = (menu_page + 1) % total_pages
     rows.append([
-        sbtn("↶ Pʀᴇᴠɪᴏᴜs", "success", callback_data=f"help:menu:{prev_page}"),
-        sbtn("Nᴇxᴛ ↷", "success", callback_data=f"help:menu:{next_page}")
+        sbtn("↶ Pʀᴇᴠɪᴏᴜs", "success", callback_data=f"help:menu:{prev_page}:prev"),
+        sbtn("Nᴇxᴛ ↷", "success", callback_data=f"help:menu:{next_page}:next")
     ])
     return Markup(rows)
 
