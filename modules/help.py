@@ -14,6 +14,7 @@ LABELS = {
     "biolink": "BɪᴏLɪɴᴋ", "nsfw": "Nѕғᴡ", "captcha": "Cᴀᴘᴛᴄʜᴀ", "owner": "Oᴡɴᴇʀ"
 }
 PAGE_CHARS = 780
+HELP_MENU_SIZE = 9
 
 def help_sections():
     return [s for s in HELP_ORDER if s in HELP] + [s for s in HELP if s not in HELP_ORDER]
@@ -52,24 +53,35 @@ def help_text(section, ctx=None, page=0):
     more = f" ({page + 1}/{len(pages)})" if len(pages) > 1 else ""
     return f"⊙ <u><b>{title} COMMANDS{more} :</b></u>\n<blockquote>{pages[page]}</blockquote>\n{powered_by(ctx)}"
 
-def help_markup():
+def help_markup(menu_page=0):
     names = help_sections()
-    rows = [[sbtn(LABELS.get(s, s.title()), "primary", callback_data=f"help:{s}") for s in names[i:i + 2]] for i in range(0, len(names), 2)]
-    rows.append([sbtn("⤫ Cʟᴏsᴇ ⤫", "danger", callback_data="help:close")])
+    total_pages = max(1, (len(names) + HELP_MENU_SIZE - 1) // HELP_MENU_SIZE)
+    menu_page = max(0, min(menu_page, total_pages - 1))
+    start = menu_page * HELP_MENU_SIZE
+    selected = names[start:start + HELP_MENU_SIZE]
+    rows = [
+        [sbtn(LABELS.get(s, s.title()), "primary", callback_data=f"help:{s}:0:{menu_page}")
+         for s in selected[i:i + 3]]
+        for i in range(0, len(selected), 3)
+    ]
+    prev_page = max(0, menu_page - 1)
+    next_page = min(total_pages - 1, menu_page + 1)
+    rows.append([
+        sbtn("↶ Pʀᴇᴠɪᴏᴜs", "success", callback_data=f"help:menu:{prev_page}"),
+        sbtn("Nᴇxᴛ ↷", "success", callback_data=f"help:menu:{next_page}")
+    ])
     return Markup(rows)
 
-def section_markup(section, page=0):
+def section_markup(section, page=0, menu_page=0):
     n = len(help_pages(section))
     page = max(0, min(page, n - 1))
     rows = []
     if n > 1:
-        nav = []
-        if page > 0:
-            nav.append(sbtn("↶ Pʀᴇᴠɪᴏᴜs", "success", callback_data=f"help:{section}:{page - 1}"))
-        if page < n - 1:
-            nav.append(sbtn("↷ Nᴇxᴛ", "success", callback_data=f"help:{section}:{page + 1}"))
-        rows.append(nav)
-    rows.append([sbtn("✧ Bᴀᴄᴋ ✧", "danger", callback_data="help:back")])
+        rows.append([
+            sbtn("↶ Pʀᴇᴠɪᴏᴜs", "success", callback_data=f"help:{section}:{max(0, page - 1)}:{menu_page}"),
+            sbtn("Nᴇxᴛ ↷", "success", callback_data=f"help:{section}:{min(n - 1, page + 1)}:{menu_page}")
+        ])
+    rows.append([sbtn("✧ Bᴀᴄᴋ ✧", "danger", callback_data=f"help:back:{menu_page}")])
     return Markup(rows)
 
 async def help_image(ctx):
@@ -107,16 +119,24 @@ async def help_cb(update, ctx):
     q = update.callback_query
     arg = q.data.split(":", 1)[1]
     await q.answer()
-    if arg == "close":
-        return await q.message.delete()
-    if arg == "back":
-        return await _show(q, help_header(ctx, q.from_user), help_markup())
-    section, page = arg, 0
-    if ":" in arg:
-        section, _, p = arg.rpartition(":")
-        page = int(p) if p.isdigit() else 0
+
+    if arg.startswith("menu:"):
+        page = arg.split(":")[1]
+        page = int(page) if page.isdigit() else 0
+        return await _show(q, help_header(ctx, q.from_user), help_markup(page))
+
+    if arg.startswith("back"):
+        parts = arg.split(":")
+        page = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
+        return await _show(q, help_header(ctx, q.from_user), help_markup(page))
+
+    parts = arg.split(":")
+    section = parts[0]
+    page = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
+    menu_page = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
+
     if section in HELP:
-        await _show(q, help_text(section, ctx, page), section_markup(section, page))
+        await _show(q, help_text(section, ctx, page), section_markup(section, page, menu_page))
 
 @command("help")
 async def cmd_help(update, ctx):
