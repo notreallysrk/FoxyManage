@@ -105,16 +105,16 @@ def lock_panel_rich(chat, page):
         style = "danger" if active else "success"
         rows.append(
             "<tr>"
-            f'<td align="center" valign="middle"><tg-button type="callback_data" style="primary" data="locks:toggle:{name}:{page}">&nbsp;{emoji} {label}&nbsp;</tg-button></td>'
-            f'<td align="center" valign="middle"><tg-button type="callback_data" style="{style}" data="locks:toggle:{name}:{page}">&nbsp;{status}&nbsp;</tg-button></td>'
-            f'<td align="center" valign="middle"><tg-button type="callback_data" style="primary" data="locks:info:{name}:{page}">&nbsp;❓&nbsp;</tg-button></td>'
+            f'<td align="center" valign="middle"><tg-button type="callback_data" style="primary" data="locks:toggle:{name}:{page}">&nbsp;&nbsp;{emoji} {label}&nbsp;&nbsp;</tg-button></td>'
+            f'<td align="center" valign="middle"><tg-button type="callback_data" style="{style}" data="locks:toggle:{name}:{page}">&nbsp;&nbsp;{status}&nbsp;&nbsp;</tg-button></td>'
+            f'<td align="center" valign="middle"><tg-button type="callback_data" style="primary" data="locks:info:{name}:{page}">&nbsp;&nbsp;❓&nbsp;&nbsp;</tg-button></td>'
             "</tr>"
         )
     title = esc(chat.title or "Group")
     html = (
         f"<h2>🔒 Permissions &amp; Locks • 🦊 {title}</h2>"
         f"<p>(Page {page + 1}/{total})</p>"
-        f"<table bordered striped compact>{''.join(rows)}</table>"
+        f"<table bordered striped>{''.join(rows)}</table>"
         "<blockquote>Tap buttons in the table to toggle permissions, tap ❓ for lock usage.</blockquote>"
     )
     return html, total
