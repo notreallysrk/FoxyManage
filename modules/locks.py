@@ -84,6 +84,13 @@ def lock_panel_text(chat, page, total):
     )
 
 
+def lock_navigation_markup(page, total):
+    previous = Btn("◀️", callback_data=f"locks:page:{page - 1}" if page > 0 else "locks:noop", api_kwargs={"style": "danger"})
+    close = Btn("❌", callback_data="locks:close", api_kwargs={"style": "danger"})
+    next_page = Btn("▶️", callback_data=f"locks:page:{page + 1}" if page < total - 1 else "locks:noop", api_kwargs={"style": "primary"})
+    return Markup([[previous, close, next_page]]).to_dict()
+
+
 def lock_panel_rich(chat, page):
     names = list(LOCKS)
     total = max(1, (len(names) + LOCKS_PER_PAGE - 1) // LOCKS_PER_PAGE)
@@ -103,23 +110,12 @@ def lock_panel_rich(chat, page):
             f'<td><tg-button type="callback_data" style="primary" data="locks:info:{name}:{page}">❓</tg-button></td>'
             "</tr>"
         )
-    previous = (
-        f'<tg-button type="callback_data" style="danger" data="locks:page:{page - 1}">◀️</tg-button>'
-        if page > 0 else
-        '<tg-button type="disabled" style="danger">◀️</tg-button>'
-    )
-    next_page = (
-        f'<tg-button type="callback_data" style="primary" data="locks:page:{page + 1}">▶️</tg-button>'
-        if page < total - 1 else
-        '<tg-button type="disabled" style="primary">▶️</tg-button>'
-    )
     title = esc(chat.title or "Group")
     html = (
         f"<h2>🔒 Permissions &amp; Locks • 🦊 {title}</h2>"
         f"<p>(Page {page + 1}/{total})</p>"
-        f"<table bordered striped>{''.join(rows)}</table>"
+        f"<table bordered striped compact>{''.join(rows)}</table>"
         "<blockquote>Tap buttons in the table to toggle permissions, tap ❓ for lock usage.</blockquote>"
-        f'<tg-button-row align="center">{previous}<tg-button type="callback_data" style="danger" data="locks:close">❌</tg-button>{next_page}</tg-button-row>'
     )
     return html, total
 
@@ -136,11 +132,16 @@ async def show_locks_panel(update, ctx, chat, message=None, page=0):
     html, total = lock_panel_rich(chat, page)
     try:
         if message is None:
-            await rich_api("sendRichMessage", {"chat_id": chat.id, "rich_message": {"html": html}})
+            await rich_api("sendRichMessage", {
+                "chat_id": chat.id,
+                "rich_message": {"html": html},
+                "reply_markup": lock_navigation_markup(page, total),
+            })
         else:
             await rich_api("editMessageText", {
                 "chat_id": message.chat_id, "message_id": message.message_id,
                 "rich_message": {"html": html},
+                "reply_markup": lock_navigation_markup(page, total),
             })
     except Exception:
         log.warning("Rich Locks panel failed; using standard message fallback.", exc_info=True)
