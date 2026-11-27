@@ -53,10 +53,11 @@ def help_text(section, ctx=None, page=0):
     more = f" ({page + 1}/{len(pages)})" if len(pages) > 1 else ""
     return f"⊙ <u><b>{title} COMMANDS{more} :</b></u>\n<blockquote>{pages[page]}</blockquote>\n{powered_by(ctx)}"
 
+
 def help_markup(menu_page=0):
     names = help_sections()
     total_pages = max(1, (len(names) + HELP_MENU_SIZE - 1) // HELP_MENU_SIZE)
-    menu_page = max(0, min(menu_page, total_pages - 1))
+    menu_page = menu_page % total_pages
     start = menu_page * HELP_MENU_SIZE
     selected = names[start:start + HELP_MENU_SIZE]
     rows = [
@@ -64,13 +65,14 @@ def help_markup(menu_page=0):
          for s in selected[i:i + 3]]
         for i in range(0, len(selected), 3)
     ]
-    prev_page = max(0, menu_page - 1)
-    next_page = min(total_pages - 1, menu_page + 1)
+    prev_page = (menu_page - 1) % total_pages
+    next_page = (menu_page + 1) % total_pages
     rows.append([
         sbtn("↶ Pʀᴇᴠɪᴏᴜs", "success", callback_data=f"help:menu:{prev_page}"),
         sbtn("Nᴇxᴛ ↷", "success", callback_data=f"help:menu:{next_page}")
     ])
     return Markup(rows)
+
 
 def section_markup(section, page=0, menu_page=0):
     n = len(help_pages(section))
