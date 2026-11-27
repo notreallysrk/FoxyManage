@@ -101,11 +101,12 @@ def lock_panel_rich(chat, page):
     for name in current:
         emoji, label = LABELS[name]
         active = name in locked
-        status = "🔴 <b>Locked</b>" if active else "🟢 <b>Unlocked</b>"
+        status = "🔴 Locked" if active else "🟢 Unlocked"
+        style = "danger" if active else "success"
         rows.append(
             "<tr>"
             f'<td align="center" valign="middle"><tg-button type="callback_data" style="link" data="locks:toggle:{name}:{page}">{emoji} {label}</tg-button></td>'
-            f'<td align="center" valign="middle">{status}</td>'
+            f'<td align="center" valign="middle"><tg-button type="callback_data" style="{style}" data="locks:toggle:{name}:{page}">{status}</tg-button></td>'
             f'<td align="center" valign="middle"><tg-button type="callback_data" style="link" data="locks:info:{name}:{page}">❓</tg-button></td>'
             "</tr>"
         )
