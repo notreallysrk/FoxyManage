@@ -7,11 +7,21 @@ import db
 from config import OWNER_ID, POWERED_BY, START_IMAGE, START_VIDEO, HELP_IMAGE, SUPPORT_URL, UPDATES_URL
 from core import (HELP, build_message, callback, command, emo, emo_icon, emoji_ids, esc, log, mention, reply, sbtn, send_log, smallcaps, user_photo)
 
-HELP_ORDER = ["federation", "filters", "locks", "notes", "reports", "user", "welcome", "moderation", "biolink", "nsfw", "captcha", "owner"]
+HELP_ORDER = ["Fᴇᴅᴇʀᴀᴛɪᴏɴ", "Fɪʟᴛᴇʀs", "Lᴏᴄᴋs", "Nᴏᴛᴇs", "Rᴇᴘᴏʀᴛs", "Uѕᴇʀ", "Wᴇʟᴄᴏᴍᴇ", "Mᴏᴅᴇʀᴀᴛɪᴏɴ",
+              "BɪᴏLɪɴᴋ", "Nѕғᴡ", "Cᴀᴘᴛᴄʜᴀ", "Oᴡɴᴇʀ"]
 LABELS = {
-    "federation": "Federation", "filters": "Filters", "locks": "Locks", "notes": "Notes",
-    "reports": "Reports", "user": "User", "welcome": "Welcome", "moderation": "Moderation",
-    "biolink": "BioLink", "nsfw": "NSFW", "captcha": "Captcha", "owner": "Owner"
+    "federation": "Fᴇᴅᴇʀᴀᴛɪᴏɴ",
+    "filters": "Fɪʟᴛᴇʀs",
+    "locks": "Lᴏᴄᴋs",
+    "notes": "Nᴏᴛᴇs",
+    "reports": "Rᴇᴘᴏʀᴛs",
+    "user": "Uѕᴇʀ",
+    "welcome": "Wᴇʟᴄᴏᴍᴇ",
+    "moderation": "Mᴏᴅᴇʀᴀᴛɪᴏɴ",
+    "biolink": "BɪᴏLɪɴᴋ",
+    "nsfw": "Nѕғᴡ",
+    "captcha": "Cᴀᴘᴛᴄʜᴀ",
+    "owner": "Oᴡɴᴇʀ"
 }
 PAGE_CHARS = 780
 HELP_MENU_SIZE = 9
@@ -72,8 +82,8 @@ def help_markup(menu_page=0):
     prev_page = (menu_page - 1) % total_pages
     next_page = (menu_page + 1) % total_pages
     rows.append([
-        sbtn("Previous", "success", callback_data=f"help:menu:{prev_page}:prev"),
-        sbtn("Next", "success", callback_data=f"help:menu:{next_page}:next")
+        sbtn("↶ Pʀᴇᴠɪᴏᴜs", "success", callback_data=f"help:menu:{prev_page}:prev"),
+        sbtn("Nᴇxᴛ ↷", "success", callback_data=f"help:menu:{next_page}:next")
     ])
     return Markup(rows)
 
@@ -84,10 +94,10 @@ def section_markup(section, page=0, menu_page=0):
     rows = []
     if n > 1:
         rows.append([
-            sbtn("Previous", "success", callback_data=f"help:{section}:{max(0, page - 1)}:{menu_page}"),
-            sbtn("Next", "success", callback_data=f"help:{section}:{min(n - 1, page + 1)}:{menu_page}")
+            sbtn("↶ Pʀᴇᴠɪᴏᴜs", "success", callback_data=f"help:{section}:{max(0, page - 1)}:{menu_page}"),
+            sbtn("Nᴇxᴛ ↷", "success", callback_data=f"help:{section}:{min(n - 1, page + 1)}:{menu_page}")
         ])
-    rows.append([sbtn("Back", "danger", callback_data=f"help:back:{menu_page}")])
+    rows.append([sbtn("✧ Bᴀᴄᴋ ✧", "danger", callback_data=f"help:back:{menu_page}")])
     return Markup(rows)
 
 
@@ -113,8 +123,8 @@ def welcome_intro_text():
 
 def welcome_intro_markup(menu_page=0):
     return Markup([[
-        sbtn("Back", "danger", callback_data=f"help:back:{menu_page}"),
-        sbtn("Formatting", "primary", callback_data="welcome_guide:home")
+        sbtn("✧ Bᴀᴄᴋ ✧", "danger", callback_data=f"help:back:{menu_page}"),
+        sbtn("Fᴏʀᴍᴀᴛᴛɪɴɢ", "primary", callback_data="welcome_guide:home")
     ]])
 
 async def help_image(ctx):
