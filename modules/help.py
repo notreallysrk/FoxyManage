@@ -9,7 +9,7 @@ from telegram import InlineKeyboardButton as Btn, InlineKeyboardMarkup as Markup
 from telegram.constants import ChatType
 
 import db
-from config import OWNER_URL, POWERED_BY, START_IMAGE, SUPPORT_URL, UPDATES_URL
+from config import OWNER_ID, POWERED_BY, START_IMAGE, SUPPORT_URL, UPDATES_URL
 from core import (HELP, build_message, callback, command, emo, emo_icon, emoji_ids, esc, log, mention, reply, sbtn,
                   send_log, smallcaps, user_photo)
 
@@ -154,30 +154,25 @@ def start_content(ctx, user, custom):
     sc = smallcaps
     e = lambda s: emo(s, custom)
     bot = esc(ctx.bot.first_name or "Lisa")
-    text = (f"👋 <b>HEY ~ {mention(user.id, user.first_name)} / ‹3, I'M</b>\n"
-            f"<b>{bot}</b>\n\n"
-            f"{e('reports')} <b>BAN • MUTE • WARN • LOCK • FILTER</b>\n"
-            "<b>KEEP YOUR GROUP CLEAN &amp; SAFE 24/7.</b>\n\n"
+
+    text = (f"🖤 <b>Welcome {mention(user.id, user.first_name)}, I'm</b>\n"
+            f"<b>{bot}!</b>\n\n"
             "<blockquote>"
-            f"{e('moderation')} <b>Moderation</b>: ban, mute, kick, warn\n"
-            f"{e('locks')} <b>Locks &amp; Filters</b>: 24 lock types, keyword filters\n"
-            f"{e('biolink')} <b>BioLink</b>: blocks users with a link in their bio\n"
-            f"{e('nsfw')} <b>NSFW</b>: removes adult text, images and stickers\n"
-            f"{e('welcome')} <b>Welcome</b>: text or media with buttons\n"
-            f"{e('notes')} <b>Notes &amp; Rules</b>: save once, share anytime\n"
-            f"{e('federation')} <b>Federations</b>: ban a user in many groups\n"
-            f"{e('reports')} <b>Reports</b>: call the admins with @admin"
+            f"I'm always here to chat! Let's connect, share moments, make memories, and have fun together!"
             "</blockquote>\n\n"
-            f"{e('spark')} <b>ADD ME TO YOUR GROUP &amp; GIVE ME DELETE MESSAGES &amp; RESTRICT MEMBERS RIGHTS.</b>")
+            f"<i>Use /help to see all features!</i>")
+
     add = f"https://t.me/{ctx.bot.username}?startgroup=true&admin=delete_messages+restrict_members+pin_messages+invite_users"
-    ic = lambda s: emo_icon(s, custom)
-    rows = [[sbtn("➕ ADD ME IN YOUR GROUP ➕", "success", url=add)]]
-    row2 = []
-    if OWNER_URL:
-        row2.append(sbtn("💬 OWNER", "primary", url=OWNER_URL))
-    row2.append(sbtn("💁 SUPPORT", "primary", url=SUPPORT_URL))
-    rows.append(row2)
-    rows.append([sbtn("📚 HELP AND COMMANDS", "success", callback_data="help:back")])
+
+    rows = [
+        [sbtn("Kidnap", "danger", url=add)],
+        [
+            sbtn("Pookie", "primary", url=f"tg://user?id={OWNER_ID}"),
+            sbtn("Homies", "success", url=SUPPORT_URL)
+        ],
+        [sbtn("Thoughts", "primary", url=UPDATES_URL)]
+    ]
+
     return text, Markup(rows)
 
 
