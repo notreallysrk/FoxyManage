@@ -1,5 +1,6 @@
 """Welcome / goodbye messages: text or media (photo, video, GIF, sticker, voice, document), formatting,
 placeholders and coloured inline buttons. /markdownhelp shows the full guide."""
+import asyncio
 import html
 import re
 
@@ -14,6 +15,7 @@ register_help("welcome", [
     ("welcome", "Live preview of the welcome message. /welcome on|off to enable or disable it"),
     ("setwelcome", "Set the welcome: text, or reply to a photo / video / GIF / sticker / voice / document (add text after the command, or use its caption)"),
     ("resetwelcome", "Restore the default welcome message"),
+    ("cleanwelcome", "Delete the previous welcome on a new join and auto-delete it after 5 minutes"),
     ("goodbye", "Live preview of the goodbye message. /goodbye on|off to enable or disable it"),
     ("setgoodbye", "Set the goodbye message (same options as /setwelcome)"),
     ("resetgoodbye", "Restore the default goodbye message"),
@@ -37,7 +39,12 @@ MD_HELP = (
     "Premium emoji only show up if the bot owner has bought extra usernames for the bot on Fragment; "
     "otherwise Telegram shows the normal emoji instead.\n\n"
     "<b>Placeholders</b>\n"
-    "<code>{first} {last} {fullname} {mention} {username} {id} {chatname}</code>\n\n"
+    "<code>{first} {last} {fullname} {mention} {username} {id} {chatname} {count}</code>\n"
+    "<code>{rules}</code> adds a Rules button when this chat has rules saved; "
+    "<code>{rules:same}</code> places it beside the previous button.\n\n"
+    "<b>Clean welcome</b>\n"
+    "<code>/cleanwelcome on</code> deletes the previous welcome when another member joins and "
+    "automatically deletes the latest welcome after 5 minutes. Use <code>/cleanwelcome off</code> to disable it.\n\n"
     "<b>Inline buttons</b> (own line each)\n"
     "<code>[Rules](buttonurl://https://example.com/rules)</code>\n"
     "Tip: a line that contains only <code>[Text](https://link)</code> also becomes a button.\n"
@@ -93,21 +100,38 @@ async def send_greeting(bot, chat_id, cfg, default_text, user, chat, count=None)
     """Send a welcome/goodbye (text or media + caption + buttons) to chat_id."""
     raw = cfg.get("text", default_text if not cfg.get("media") else "")
     media = cfg.get("media")
+    # Rules button placeholder uses the existing /setrules storage and /start deep-link.
+    if "{rules" in raw:
+        saved_rules = db.get(f"c:{chat.id}", "rules")
+        if saved_rules:
+            bot_username = getattr(bot, "username", None)
+            if not bot_username:
+                try:
+                    bot_username = (await bot.get_me()).username
+                except Exception:
+                    bot_username = None
+            if bot_username:
+                raw = raw.replace("{rules:same}", f"[Rules](buttonurl://https://t.me/{bot_username}?start=rules_{chat.id}:same)")
+                raw = raw.replace("{rules}", f"[Rules](buttonurl://https://t.me/{bot_username}?start=rules_{chat.id})")
+            else:
+                raw = raw.replace("{rules:same}", "").replace("{rules}", "")
+        else:
+            raw = raw.replace("{rules:same}", "").replace("{rules}", "")
     has_text = bool(parse_buttons(raw, True)[0])
     txt, kb = build_message(raw, fill_for(user, chat, count), link_lines=True)
 
     async def deliver(txt, with_media=True, **fmt):
         if not (media and with_media):
-            return await bot.send_message(chat_id, txt, reply_markup=kb, **fmt)
+            return [await bot.send_message(chat_id, txt, reply_markup=kb, **fmt)]
         kind, fid = media["type"], media["file_id"]
         if kind == "sticker":
-            await bot.send_sticker(chat_id, fid, reply_markup=None if has_text else kb)
+            sent_messages = [await bot.send_sticker(chat_id, fid, reply_markup=None if has_text else kb)]
             if has_text:
-                await bot.send_message(chat_id, txt, reply_markup=kb, **fmt)
-            return
+                sent_messages.append(await bot.send_message(chat_id, txt, reply_markup=kb, **fmt))
+            return sent_messages
         send = {"photo": bot.send_photo, "video": bot.send_video, "animation": bot.send_animation,
                 "voice": bot.send_voice, "document": bot.send_document}[kind]
-        return await send(chat_id, fid, caption=txt if has_text else None, reply_markup=kb, **fmt)
+        return [await send(chat_id, fid, caption=txt if has_text else None, reply_markup=kb, **fmt)]
 
     plain = _plain(txt)                  # no tags: also drops <tg-emoji> (premium emoji) and bad nesting
     attempts = [(txt, True, {}), (plain, True, {"parse_mode": None})]
@@ -196,6 +220,35 @@ _greeting_cmds("welcome", True, DEFAULT_WELCOME)
 _greeting_cmds("goodbye", False, DEFAULT_GOODBYE)
 
 
+# ───────────────────────── clean welcome ─────────────────────────
+CLEAN_WELCOME_SECONDS = 300
+
+
+@command("cleanwelcome")
+async def cmd_cleanwelcome(update, ctx):
+    chat = await target(update, ctx)
+    if not chat:
+        return
+    if not ctx.args or ctx.args[0].lower() not in ("on", "off", "yes", "no"):
+        cfg = db.get(f"c:{chat.id}", "welcome", {})
+        enabled = bool(cfg.get("clean", False))
+        return await reply(update, f"Clean welcome is <b>{'on' if enabled else 'off'}</b>.\nUse /cleanwelcome on or /cleanwelcome off.")
+    if not await is_admin(chat, update.effective_user.id, ctx):
+        return await reply(update, "Admins only.")
+    cfg = db.get(f"c:{chat.id}", "welcome", {})
+    cfg["clean"] = ctx.args[0].lower() in ("on", "yes")
+    db.put(f"c:{chat.id}", "welcome", cfg)
+    await reply(update, "Clean welcome turned " + ("on." if cfg["clean"] else "off."))
+
+
+async def _delete_after_five_minutes(bot, chat_id, message_id):
+    await asyncio.sleep(CLEAN_WELCOME_SECONDS)
+    try:
+        await bot.delete_message(chat_id, message_id)
+    except TelegramError:
+        pass
+
+
 # ───────────────────────── automatic sending ─────────────────────────
 @join_hook(90)
 async def welcome_join(update, ctx, u, adder_admin):
@@ -203,11 +256,25 @@ async def welcome_join(update, ctx, u, adder_admin):
     cfg = db.get(f"c:{chat.id}", "welcome", {})
     if u.is_bot or not cfg.get("on", True):
         return
+    if cfg.get("clean", False):
+        previous_ids = cfg.get("last_message_ids") or ([cfg["last_message_id"]] if cfg.get("last_message_id") else [])
+        for previous_id in previous_ids:
+            try:
+                await ctx.bot.delete_message(chat.id, previous_id)
+            except TelegramError:
+                pass
     try:
         count = await ctx.bot.get_chat_member_count(chat.id)
     except Exception:
         count = ""
-    await send_greeting(ctx.bot, chat.id, cfg, DEFAULT_WELCOME, u, chat, count)
+    sent = await send_greeting(ctx.bot, chat.id, cfg, DEFAULT_WELCOME, u, chat, count)
+    if cfg.get("clean", False) and sent:
+        sent_ids = [message.message_id for message in sent if message]
+        cfg["last_message_ids"] = sent_ids
+        cfg.pop("last_message_id", None)
+        db.put(f"c:{chat.id}", "welcome", cfg)
+        for message_id in sent_ids:
+            asyncio.create_task(_delete_after_five_minutes(ctx.bot, chat.id, message_id))
 
 
 @left_hook
