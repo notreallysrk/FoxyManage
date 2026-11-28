@@ -7,8 +7,10 @@ import db
 from config import OWNER_ID, POWERED_BY, START_IMAGE, START_VIDEO, HELP_IMAGE, SUPPORT_URL, UPDATES_URL
 from core import (HELP, build_message, callback, command, emo, emo_icon, emoji_ids, esc, log, mention, reply, sbtn, send_log, smallcaps, user_photo)
 
-HELP_ORDER = ["Fᴇᴅᴇʀᴀᴛɪᴏɴ", "Fɪʟᴛᴇʀs", "Lᴏᴄᴋs", "Nᴏᴛᴇs", "Rᴇᴘᴏʀᴛs", "Uѕᴇʀ", "Wᴇʟᴄᴏᴍᴇ", "Mᴏᴅᴇʀᴀᴛɪᴏɴ",
-              "BɪᴏLɪɴᴋ", "Nѕғᴡ", "Cᴀᴘᴛᴄʜᴀ", "Oᴡɴᴇʀ"]
+HELP_ORDER = [
+    "federation", "filters", "locks", "notes", "reports", "user",
+    "welcome", "moderation", "biolink", "nsfw", "captcha", "owner"
+]
 LABELS = {
     "federation": "Fᴇᴅᴇʀᴀᴛɪᴏɴ",
     "filters": "Fɪʟᴛᴇʀs",
@@ -26,6 +28,7 @@ LABELS = {
 PAGE_CHARS = 780
 HELP_MENU_SIZE = 9
 
+
 def help_sections():
     return [s for s in HELP_ORDER if s in HELP] + [s for s in HELP if s not in HELP_ORDER]
 
@@ -34,8 +37,10 @@ def powered_by(ctx):
     name = POWERED_BY or (ctx.bot.first_name if ctx and ctx.bot else "") or "Foxy"
     return f'<i>Powered by</i> <a href="{esc(UPDATES_URL)}">{esc(name)}</a>'
 
+
 def help_header(ctx, user):
     return f"✦✦ <b>Usage Guide for {mention(user.id, user.first_name)}</b>"
+
 
 def help_pages(section):
     lines = []
@@ -44,7 +49,8 @@ def help_pages(section):
             command_label = f"<b>{html.escape(name)}</b>"
         else:
             command_label = f"<code>/{html.escape(name)}</code>"
-        lines.append(f"• {command_label} — {desc}")
+        safe_desc = html.escape(str(desc))
+        lines.append(f"• {command_label} — {safe_desc}")
     pages, current = [], ""
     for line in lines:
         if current and len(current) + len(line) + 1 > PAGE_CHARS:
@@ -127,6 +133,7 @@ def welcome_intro_markup(menu_page=0):
         sbtn("Fᴏʀᴍᴀᴛᴛɪɴɢ", "primary", callback_data="welcome_guide:home")
     ]])
 
+
 async def help_image(ctx):
     if HELP_IMAGE:
         return HELP_IMAGE
@@ -135,6 +142,7 @@ async def help_image(ctx):
     if "start_photo" not in ctx.bot_data:
         ctx.bot_data["start_photo"] = await user_photo(ctx.bot, ctx.bot.id) or ""
     return ctx.bot_data["start_photo"]
+
 
 async def send_help(update, ctx, text, kb):
     img = await help_image(ctx)
@@ -147,6 +155,7 @@ async def send_help(update, ctx, text, kb):
                 ctx.bot_data["start_photo"] = ""
     return await reply(update, text, reply_markup=kb)
 
+
 async def _show(q, text, kb):
     try:
         if q.message.photo or q.message.video:
@@ -156,6 +165,7 @@ async def _show(q, text, kb):
     except Exception as e:
         if "not modified" not in str(e).lower():
             log.warning("Help edit failed: %s", e)
+
 
 @callback(r"^help:")
 async def help_cb(update, ctx):
@@ -184,6 +194,7 @@ async def help_cb(update, ctx):
     if section in HELP:
         await _show(q, help_text(section, ctx, page), section_markup(section, page, menu_page))
 
+
 @command("help")
 async def cmd_help(update, ctx):
     if update.effective_chat.type != ChatType.PRIVATE:
@@ -191,6 +202,7 @@ async def cmd_help(update, ctx):
         return await reply(update, "Contact me in private for the full command list.", reply_markup=kb)
     user = update.effective_user
     return await send_help(update, ctx, help_header(ctx, user), help_markup())
+
 
 def start_content(ctx, user, custom):
     bot = esc(ctx.bot.first_name or "Lisa")
@@ -205,6 +217,7 @@ def start_content(ctx, user, custom):
         [sbtn("Thoughts", "primary", url=UPDATES_URL)]
     ]
     return text, Markup(rows)
+
 
 @command("start")
 async def cmd_start(update, ctx):
