@@ -1,4 +1,5 @@
-"""/report and @admin: tag every admin of the group, and also DM them (best effort)."""
+
+"""Report messages and notify group administrators."""
 import re
 
 from telegram import InlineKeyboardMarkup as Markup
@@ -6,11 +7,11 @@ from telegram.constants import ChatType
 
 from core import gbtn, command, cooldown_ok, esc, is_admin, log, mention, plain_text, register_help, reply, watcher
 
-register_help('reports', [
-    ('report', 'Report a message by replying to it with /report. You can also use @admin. Group admins are notified and receive a direct message.'),
+register_help("reports", [
+    ("report", "Report a message by replying to it with /report. You can also use @admin or @admins. Group administrators are tagged in the group and notified by private message when possible."),
 ])
 
-TAGS_PER_MESSAGE = 5      # Telegram does not reliably notify when one message mentions many people
+TAGS_PER_MESSAGE = 5
 
 
 def message_link(chat, message_id):
@@ -23,55 +24,52 @@ def message_link(chat, message_id):
 
 
 def tag(user):
-    """A visible, clickable dot: Telegram always notifies for it (zero-width mentions are dropped by some clients)."""
+    """Create a visible, clickable mention for an administrator."""
     return f'<a href="tg://user?id={user.id}">•</a>'
 
 
 async def do_report(update, ctx):
     chat, user, msg = update.effective_chat, update.effective_user, update.effective_message
     if chat.type == ChatType.PRIVATE:
-        return await reply(update, "Use this in a group.")
+        return await reply(update, "ℹ️ Use this command in a group.")
     target_msg = msg.reply_to_message
     if not target_msg:
-        return await reply(update, "Reply to the message you want to report.")
+        return await reply(update, "ℹ️ Reply to the message you want to report.")
     rep = target_msg.from_user
     if rep and rep.id == ctx.bot.id:
-        return await reply(update, "I can't report myself 🙂")
+        return await reply(update, "I can't report my own messages. 🙂")
     if rep and rep.id == user.id:
-        return await reply(update, "You can't report yourself.")
+        return await reply(update, "⚠️ You can't report your own message.")
     if rep and await is_admin(chat, rep.id, ctx):
-        return await reply(update, "You can't report an admin.")
+        return await reply(update, "⚠️ You can't report a group administrator.")
     if not cooldown_ok((chat.id, user.id, "report"), 15):
         return
-
     try:
         admins = [a.user for a in await ctx.bot.get_chat_administrators(chat.id) if not a.user.is_bot]
     except Exception:
-        log.exception("report: could not list admins of %s", chat.id)
-        return await reply(update, "⚠️ I couldn't get the admin list of this group.")
+        log.exception("Report: could not list admins of %s", chat.id)
+        return await reply(update, "❌ I couldn't retrieve this group's administrator list.")
     if not admins:
-        return await reply(update, "There is no admin to report to.")
-
+        return await reply(update, "⚠️ No group administrators were found.")
     who = mention(rep.id, rep.first_name) if rep else "the sender"
     link = message_link(chat, target_msg.message_id)
-    kb = Markup([[gbtn("View message", url=link)]]) if link else None
-    head = f"⚠️ {mention(user.id, user.first_name)} reported {who} to the admins."
-
-    # 1) tag the admins in the group, a few per message
+    kb = Markup([[gbtn("👁 View Reported Message", url=link)]]) if link else None
+    head = f"⚠️ {mention(user.id, user.first_name)} reported {who} to the group administrators."
     chunks = [admins[i:i + TAGS_PER_MESSAGE] for i in range(0, len(admins), TAGS_PER_MESSAGE)]
     first = True
     for chunk in chunks:
-        text = (head if first else "👮 Admins:") + "\n" + " ".join(tag(a) for a in chunk)
+        text = (head if first else "👮 Additional administrators:") + "\n" + " ".join(tag(a) for a in chunk)
         try:
             await target_msg.reply_text(text, reply_markup=kb if first else None)
-        except Exception:                      # the reported message was deleted: answer the /report message instead
+        except Exception:
             await msg.reply_text(text, reply_markup=kb if first else None)
         first = False
-
-    # 2) DM every admin who has started the bot (Telegram does not allow DMs to others)
-    dm = (f"⚠️ <b>Report in {esc(chat.title)}</b>\n"
-          f"By: {mention(user.id, user.first_name)}\nAgainst: {who}\n"
-          + (f"\n<i>{esc((target_msg.text or target_msg.caption or '')[:300])}</i>" if (target_msg.text or target_msg.caption) else ""))
+    reported_text = target_msg.text or target_msg.caption or ""
+    dm = (f"⚠️ <b>New Group Report</b>\n"
+          f"Group: <b>{esc(chat.title or 'Unknown group')}</b>\n"
+          f"Reported by: {mention(user.id, user.first_name)}\n"
+          f"Reported member: {who}\n"
+          + (f"\n<i>{esc(reported_text[:300])}</i>" if reported_text else ""))
     for a in admins:
         if a.id == user.id:
             continue
