@@ -17,6 +17,7 @@ import db
 import modules  # noqa: F401  (registers every command / watcher / help section)
 from modules import nsfw
 from modules.joinreq import on_join_request, warm_photo
+from modules.userinfo import flush_activity
 from core import fmt_time, now
 from core import COMMANDS, chat_link, chat_photo, sbtn, user_photo, esc, is_admin, log, reply, send_log, track_chat, mention
 
@@ -212,6 +213,14 @@ async def on_chat_member(update, ctx):
         await _run_left_hooks(update, ctx, u)
 
 
+async def post_shutdown(app):
+    """Persist buffered message activity before the worker exits."""
+    try:
+        await flush_activity()
+    except Exception:
+        log.exception("Could not flush pending activity during shutdown")
+
+
 async def on_error(update, ctx):
     log.error("Unhandled error", exc_info=ctx.error)
 
@@ -219,8 +228,8 @@ async def on_error(update, ctx):
 def main():
     app = (Application.builder().token(config.TOKEN)
            .defaults(Defaults(parse_mode="HTML", link_preview_options=LinkPreviewOptions(is_disabled=True)))
-           .concurrent_updates(True)      # a join request must never wait in line behind a slow update (5 min DM window)
-           .post_init(post_init).build())
+           .concurrent_updates(max(16, int(os.environ.get("MAX_CONCURRENT_UPDATES", "64"))))
+           .post_init(post_init).post_shutdown(post_shutdown).build())
     app.add_handler(ChatJoinRequestHandler(on_join_request, block=False))
     app.add_handler(ChatMemberHandler(on_my_chat_member, ChatMemberHandler.MY_CHAT_MEMBER))
     app.add_handler(ChatMemberHandler(on_chat_member, ChatMemberHandler.CHAT_MEMBER))   # joins/leaves in big groups

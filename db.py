@@ -164,3 +164,98 @@ else:
         """Total number of stored settings (shown in the startup log so you can see data survived the restart)."""
         with engine.connect() as c:
             return c.execute(text("SELECT COUNT(*) FROM kv")).scalar() or 0
+
+
+# --------------------------------------------------------------------------------------
+# Small process-local cache: most group watchers read the same settings on every message.
+# Writes invalidate the affected key and its scope listing immediately.
+import copy as _copy
+import threading as _threading
+
+_CACHE_TTL = max(0.0, float(os.environ.get("DB_CACHE_TTL", "2.0") or 2.0))
+_CACHE_MAX = 20000
+_CACHE = {}
+_CACHE_LOCK = _threading.RLock()
+
+_get_uncached = get
+_put_uncached = put
+_delete_uncached = delete
+_items_uncached = items
+
+
+def _cache_read(key):
+    if not _CACHE_TTL:
+        return False, None
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        entry = _CACHE.get(key)
+        if entry is None:
+            return False, None
+        expires, value = entry
+        if expires <= now:
+            _CACHE.pop(key, None)
+            return False, None
+        return True, _copy.deepcopy(value)
+
+
+def _cache_write(key, value):
+    if not _CACHE_TTL:
+        return
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        if len(_CACHE) >= _CACHE_MAX:
+            expired = [k for k, v in _CACHE.items() if v[0] <= now]
+            for k in expired:
+                _CACHE.pop(k, None)
+            if len(_CACHE) >= _CACHE_MAX:
+                _CACHE.clear()
+        _CACHE[key] = (now + _CACHE_TTL, _copy.deepcopy(value))
+
+
+def _invalidate_scope(scope):
+    with _CACHE_LOCK:
+        _CACHE.pop(("items", scope), None)
+
+
+_MISSING = object()
+
+
+def get(scope, k, default=None):
+    key = ("get", scope, str(k))
+    hit, cached = _cache_read(key)
+    if hit:
+        found, value = cached
+        return value if found else default
+    value = _get_uncached(scope, k, _MISSING)
+    found = value is not _MISSING
+    cached = (found, value if found else None)
+    _cache_write(key, cached)
+    return value if found else default
+
+
+def put(scope, k, value):
+    result = _put_uncached(scope, k, value)
+    key = ("get", scope, str(k))
+    _cache_write(key, (True, value))
+    _invalidate_scope(scope)
+    return result
+
+
+def delete(scope, k):
+    result = _delete_uncached(scope, k)
+    with _CACHE_LOCK:
+        _CACHE.pop(("get", scope, str(k)), None)
+    _invalidate_scope(scope)
+    return result
+
+
+def items(scope):
+    key = ("items", scope)
+    hit, value = _cache_read(key)
+    if hit:
+        return value
+    value = _items_uncached(scope)
+    _cache_write(key, value)
+    return value
+
+
