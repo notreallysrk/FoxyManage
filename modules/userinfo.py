@@ -1,5 +1,6 @@
 
 """User information, utility commands and activity tracking."""
+import asyncio
 import os
 import time
 
@@ -8,7 +9,7 @@ from telegram.constants import ChatType
 import db
 from config import OWNER_ID
 from core import (START_TIME, fmt_uptime, args_text, command, esc, fmt_time, is_admin, mention, now, register_help, reply,
-                  resolve_user, target, watcher)
+                  resolve_user, target, watcher, log)
 
 register_help("user", [
     ("about", "View information about the bot and its features."),
@@ -191,12 +192,64 @@ async def cmd_userinfo(update, ctx):
     await reply(update, "\n".join(lines))
 
 
+# Message activity is buffered and flushed in batches instead of writing to the
+# database twice for every single group message.
+_ACTIVITY_PENDING = {}
+_ACTIVITY_USERNAMES = {}
+_ACTIVITY_FLUSH_LOCK = asyncio.Lock()
+_LAST_ACTIVITY_FLUSH = 0.0
+
+
+def _flush_activity_sync(batch):
+    failed = {}
+    for (chat_id, user_id), (count, first_seen) in batch.items():
+        try:
+            scope = f"s:{chat_id}"
+            stats = db.get(scope, user_id) or {"n": 0, "first": first_seen}
+            stats["n"] = int(stats.get("n", 0)) + count
+            stats.setdefault("first", first_seen)
+            db.put(scope, user_id, stats)
+        except Exception:
+            failed[(chat_id, user_id)] = (count, first_seen)
+            log.exception("Could not flush activity for user %s in chat %s", user_id, chat_id)
+    return failed
+
+
+async def flush_activity():
+    """Persist pending activity counters without blocking the Telegram event loop."""
+    async with _ACTIVITY_FLUSH_LOCK:
+        if not _ACTIVITY_PENDING:
+            return
+        batch = dict(_ACTIVITY_PENDING)
+        _ACTIVITY_PENDING.clear()
+
+    failed = await asyncio.to_thread(_flush_activity_sync, batch)
+    if failed:
+        async with _ACTIVITY_FLUSH_LOCK:
+            for key, value in failed.items():
+                old = _ACTIVITY_PENDING.get(key)
+                if old:
+                    _ACTIVITY_PENDING[key] = (old[0] + value[0], min(old[1], value[1]))
+                else:
+                    _ACTIVITY_PENDING[key] = value
+
+
 @watcher(10)
 async def track_users(update, ctx):
-    """Track usernames and per-group message activity for user lookups."""
+    """Track activity cheaply; persist counters in periodic batches."""
     chat, user = update.effective_chat, update.effective_user
-    if user.username:
-        db.put("usernames", user.username.lower(), user.id)
-    st = db.get(f"s:{chat.id}", user.id) or {"n": 0, "first": now()}
-    st["n"] += 1
-    db.put(f"s:{chat.id}", user.id, st)
+    key = (chat.id, user.id)
+    current = _ACTIVITY_PENDING.get(key)
+    first_seen = current[1] if current else now()
+    _ACTIVITY_PENDING[key] = ((current[0] if current else 0) + 1, first_seen)
+
+    username = (user.username or "").lower()
+    if username and _ACTIVITY_USERNAMES.get(user.id) != username:
+        _ACTIVITY_USERNAMES[user.id] = username
+        db.put("usernames", username, user.id)
+
+    global _LAST_ACTIVITY_FLUSH
+    current_time = time.monotonic()
+    if current_time - _LAST_ACTIVITY_FLUSH >= 10:
+        _LAST_ACTIVITY_FLUSH = current_time
+        asyncio.create_task(flush_activity())
