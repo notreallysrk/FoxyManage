@@ -9,7 +9,7 @@ from core import (HELP, build_message, callback, command, emo, emo_icon, emoji_i
 
 HELP_ORDER = [
     "federation", "filters", "locks", "notes", "reports", "user",
-    "welcome", "moderation", "biolink", "nsfw", "captcha", "chatbot", "owner"
+    "welcome", "moderation", "biolink", "nsfw", "captcha", "chatbot", "copyright", "owner"
 ]
 LABELS = {
     "federation": "Fᴇᴅᴇʀᴀᴛɪᴏɴ",
@@ -24,6 +24,7 @@ LABELS = {
     "nsfw": "Nѕғᴡ",
     "captcha": "Cᴀᴘᴛᴄʜᴀ",
     "chatbot": "Cʜᴀᴛʙᴏᴛ",
+    "copyright": "Cᴏᴘʏʀɪɢʜᴛ Sᴄᴀɴɴᴇʀ",
     "owner": "Oᴡɴᴇʀ"
 }
 PAGE_CHARS = 780

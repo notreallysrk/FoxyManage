@@ -18,4 +18,5 @@ from . import (  # noqa: F401  (import order = registration order)
     broadcast,
     emojis,
     chatbot,
+    copyright,
 )
