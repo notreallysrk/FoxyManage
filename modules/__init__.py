@@ -17,4 +17,5 @@ from . import (  # noqa: F401  (import order = registration order)
     captcha,
     broadcast,
     emojis,
+    chatbot,
 )
