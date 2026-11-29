@@ -208,9 +208,8 @@ async def cmd_help(update, ctx):
 
 def start_content(ctx, user, custom):
     bot = esc(ctx.bot.first_name or "Lisa")
-    text = (f"🖤 <b>Welcome {mention(user.id, user.first_name)}, I'm</b>\n"
-            f"<b>{bot}!</b>\n"
-            "<blockquote>I'm always here to chat! Let's connect, share moments, make memories, and have fun together!</blockquote>\n"
+    text = (f"🖤 <b>Welcome {mention(user.id, user.first_name)}, I'm {bot}!</b>\n\n"
+            "<blockquote>I'm always here to chat! Let's connect, share moments, make memories, and have fun together!</blockquote>\n\n"
             "<i>Use /help to see all features!</i>")
     add = f"https://t.me/{ctx.bot.username}?startgroup=true&admin=delete_messages+restrict_members+pin_messages+invite_users"
     rows = [
